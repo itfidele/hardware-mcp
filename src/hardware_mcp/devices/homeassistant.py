@@ -16,6 +16,8 @@ from .mock import coerce_switch
 SENSOR_DOMAINS = {"sensor", "binary_sensor", "weather", "sun", "person", "device_tracker"}
 ACTUATOR_DOMAINS = {"switch", "light", "fan", "lock", "input_boolean", "cover", "media_player"}
 
+_NO_ALLOWLIST = object()  # `entities:` absent from the config
+
 
 class HomeAssistantDevice(Device):
     def __init__(
@@ -23,13 +25,24 @@ class HomeAssistantDevice(Device):
         name: str,
         url: str,
         token: str,
-        entities: list[str] | None = None,
+        entities: Any = _NO_ALLOWLIST,
         timeout: float = 5.0,
         transport: httpx.BaseTransport | None = None,
         **_: Any,
     ) -> None:
         super().__init__(name)
-        self.entities = list(entities) if entities else None
+        # The allowlist fails closed: only a config with no `entities:` key exposes
+        # every entity. `entities: []`, or an `entities:` whose items are all
+        # commented out (YAML null), exposes nothing.
+        self.entities: list[str] | None
+        if entities is _NO_ALLOWLIST:
+            self.entities = None
+        elif entities is None:
+            self.entities = []
+        elif isinstance(entities, str):
+            self.entities = [entities]
+        else:
+            self.entities = [str(e) for e in entities]
         self._client = httpx.Client(
             base_url=url.rstrip("/"),
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
@@ -70,7 +83,7 @@ class HomeAssistantDevice(Device):
         )
 
     def describe(self) -> list[Channel]:
-        if self.entities:
+        if self.entities is not None:
             states = [self._get(f"/api/states/{e}") for e in self.entities]
         else:
             states = self._get("/api/states")

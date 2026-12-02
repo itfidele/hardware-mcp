@@ -140,6 +140,17 @@ async def test_unknown_device(server):
         assert r.is_error and "Unknown device" in r.content[0].text
 
 
+async def test_unknown_device_is_rejected_before_asking_the_human(server, config):
+    # relay1 writes need confirmation, but the device doesn't exist: fail
+    # before the approval prompt, so the human never approves a doomed call.
+    cb = approve()
+    async with Client(server, elicitation_callback=cb) as c:
+        r = await c.call_tool("write_channel", {"device": "nope", "channel": "relay1", "value": 1})
+    assert r.is_error and "Unknown device" in r.content[0].text
+    assert cb.prompts == []
+    assert audit_lines(config) == []
+
+
 @pytest.mark.parametrize("mode", ["auto", "legacy"])
 async def test_both_protocol_generations(server, mode):
     """Old clients (initialize handshake) and new ones (2026-07-28+) both work."""

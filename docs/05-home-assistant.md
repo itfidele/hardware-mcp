@@ -39,7 +39,9 @@
 
 Other domains (`automation`, `script` and so on) are hidden in v0.1 on purpose.
 
-Without `entities:`, every supported entity is exposed. For a real home, always set the allowlist.
+Without an `entities:` key, every supported entity is exposed. For a real home, always set the allowlist.
+
+The allowlist fails closed: `entities: []`, or an `entities:` key whose items are all commented out, exposes nothing.
 
 ## Tasks
 

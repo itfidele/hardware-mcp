@@ -68,3 +68,50 @@ def test_entity_allowlist(ha):
     ha.entities = ["switch.desk_fan"]
     with pytest.raises(DeviceError, match="not exposed"):
         ha.read("lock.front_door")
+
+
+@pytest.mark.parametrize("entities", [[], None])
+def test_empty_allowlist_exposes_nothing(entities):
+    """`entities: []`, or an `entities:` key with every item commented out (YAML null),
+    must fail closed rather than expose every entity."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise AssertionError(f"Home Assistant must not be contacted: {request.url}")
+
+    dev = HomeAssistantDevice(
+        "home",
+        url="http://ha:8123",
+        token="t0k",
+        entities=entities,
+        transport=httpx.MockTransport(handler),
+    )
+    assert dev.describe() == []
+    with pytest.raises(DeviceError, match="not exposed"):
+        dev.read("sensor.office_temp")
+    with pytest.raises(DeviceError, match="not exposed"):
+        dev.write("lock.front_door", 0)
+
+
+def test_allowlist_from_yaml_null():
+    from hardware_mcp.config import parse_config
+    from hardware_mcp.devices import build_devices
+
+    cfg = parse_config(
+        {
+            "devices": [
+                {
+                    "name": "home",
+                    "type": "homeassistant",
+                    "url": "http://ha",
+                    "token": "t",
+                    "entities": None,
+                }
+            ]
+        }
+    )
+    assert build_devices(cfg)["home"].entities == []
+
+
+def test_single_entity_string_is_a_one_item_allowlist():
+    dev = HomeAssistantDevice("home", url="http://ha", token="t", entities="switch.desk_fan")
+    assert dev.entities == ["switch.desk_fan"]

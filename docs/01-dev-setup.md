@@ -25,7 +25,7 @@ Check the install:
 
 ```bash
 hardware-mcp --version               # hardware-mcp 0.1.0
-pytest                               # 45 passed (the firmware host test skips without g++)
+pytest                               # 56 passed (the firmware host tests skip without g++)
 ruff check . && ruff format --check .
 ```
 

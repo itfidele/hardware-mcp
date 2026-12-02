@@ -18,7 +18,7 @@ Agents can already write code and send email. Flipping a relay is different: it 
 
 - **Allow / confirm / deny per device and channel**, set in YAML. Unmatched actions are denied by default.
 - **Human-in-the-loop approvals** use MCP elicitation, and they fail closed: if the client can't ask the user, the action doesn't run.
-- **An audit log** records every hardware action as JSON Lines.
+- **An audit log** records every write, and every denied or declined action, as JSON Lines.
 - **A tiny wire protocol** (one JSON object per line) works on any microcontroller that has a UART.
 - **A simulator** lets you build and test the whole stack with no board.
 
@@ -30,7 +30,7 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install -e ".[dev]"
 
 hardware-mcp check -c examples/mock.yaml --read        # see the fake device
-pytest                                                  # 45 tests, all should pass
+pytest                                                  # 56 tests, all should pass
 ```
 
 To simulate an ESP32 over a socket, use two terminals:

@@ -5,11 +5,12 @@ The link between the host (`SerialDevice`) and a microcontroller. It's deliberat
 ## Framing
 
 - UTF-8, **one JSON object per line**, terminated by `\n` (a `\r` before it is tolerated).
-- Max line length: **512 bytes** (the firmware drops longer lines).
+- Max line length: **512 bytes**, including the `\n`. A device that gets a longer line replies `{"id": <id>, "ok": false, "error": "line too long (max 511 bytes)"}`, so the host gets an error instead of a timeout. The host sends `id` first in every request so a device can recover it from a truncated line; if it can't, it replies with `"id": null`.
 - Default serial settings: 115200 baud, 8N1.
 - The host **ignores any line that isn't a JSON object** (boot logs, debug prints). Devices should ignore non-JSON input too.
 - One request in flight at a time. The host matches replies by `id` and discards replies with other ids.
 - The host's default timeout is 2 s per request (`timeout:` in the config).
+- **Connecting.** Opening a serial port restarts most ESP32 and Arduino boards, and anything sent while they boot is lost. So after opening the port, the host sends `ping` every 0.25 s until a reply to one of those ids arrives, for up to `boot_timeout:` seconds (default 3; `0` turns it off). Any reply counts, even an error, so a device without `ping` still works, as long as it replies to every request that has an `id`.
 
 ## Requests (host → device)
 
@@ -69,6 +70,7 @@ The host shows these to the agent, so keep them human-readable:
 - `channel is read-only`
 - `write requires 'value'`
 - `expected on/off (0/1)`
+- `line too long (max 511 bytes)`
 
 ## Safety requirements for device implementations
 

@@ -7,7 +7,7 @@
 - [x] JSONL audit log
 - [x] Backends: mock, serial (ESP32), Home Assistant
 - [x] Wire protocol v1, TCP simulator, ESP32 firmware (+ desktop host build)
-- [x] 45 automated tests
+- [x] 56 automated tests
 - [ ] Real-board and live-HA tests (docs 03, 05)
 - [ ] Client compatibility matrix (doc 06)
 - [ ] Demo GIF/video, PyPI release (doc 07)

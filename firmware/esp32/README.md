@@ -8,7 +8,7 @@ Reference firmware for the HardwareMCP protocol. See [docs/03-esp32-firmware.md]
 | `button`    | sensor   | BOOT button, active-low        |
 | `uptime`    | sensor   | seconds                        |
 | `led`       | actuator | `LED_PIN`                      |
-| `relay1`    | actuator | `RELAY_PIN`, off at boot       |
+| `relay1`    | actuator | `RELAY_PIN`, off at boot. Set `RELAY_ACTIVE_LOW` for your module |
 
 ```bash
 pio run -e esp32dev -t upload      # or -e esp32-s3

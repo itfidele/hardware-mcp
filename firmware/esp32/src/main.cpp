@@ -24,6 +24,13 @@
 #ifndef RELAY_PIN
 #define RELAY_PIN 26
 #endif
+// Most 5 V relay modules with an optocoupler switch ON when IN is pulled LOW
+// ("low-level trigger"), so that is the default. Set -DRELAY_ACTIVE_LOW=0 for
+// a high-level-trigger module, or a transistor/MOSFET driver. Either way,
+// `relay1` = 0 means the relay is released (off), and it is off at boot.
+#ifndef RELAY_ACTIVE_LOW
+#define RELAY_ACTIVE_LOW 1
+#endif
 #ifndef BUTTON_PIN
 #define BUTTON_PIN 0
 #endif
@@ -50,6 +57,9 @@ static const size_t NUM_CHANNELS = sizeof(CHANNELS) / sizeof(CHANNELS[0]);
 
 static int ledState = 0;
 static int relayState = 0;
+
+// Pin level that puts the relay in the given logical state (1 = energized).
+static int relayLevel(int on) { return (on != 0) != (RELAY_ACTIVE_LOW != 0) ? HIGH : LOW; }
 
 static const ChannelInfo* findChannel(const char* name) {
   if (!name) return nullptr;
@@ -100,7 +110,7 @@ static const char* writeChannel(const char* name, JsonVariantConst value, JsonDo
     digitalWrite(LED_PIN, ledState ? HIGH : LOW);
   } else if (strcmp(name, "relay1") == 0) {
     relayState = on;
-    digitalWrite(RELAY_PIN, relayState ? HIGH : LOW);
+    digitalWrite(RELAY_PIN, relayLevel(relayState));
   } else {
     return "channel is read-only";
   }
@@ -111,6 +121,28 @@ static const char* writeChannel(const char* name, JsonVariantConst value, JsonDo
 static void sendError(JsonVariantConst id, const char* msg) {
   JsonDocument res;
   res["id"] = id;
+  res["ok"] = false;
+  res["error"] = msg;
+  serializeJson(res, Serial);
+  Serial.print('\n');
+}
+
+// A line longer than MAX_LINE can't be parsed, but the host is still waiting
+// for a reply to its id. The host sends "id" first, so recover it from the
+// start of the truncated line and reply with an error instead of staying silent.
+static void sendLineTooLong(const char* truncated) {
+  JsonDocument res;
+  res["id"] = nullptr;
+  const char* p = strstr(truncated, "\"id\":");
+  if (p) {
+    p += 5;
+    while (*p == ' ') p++;
+    char* end = nullptr;
+    long id = strtol(p, &end, 10);
+    if (end != p) res["id"] = id;
+  }
+  char msg[48];
+  snprintf(msg, sizeof(msg), "line too long (max %u bytes)", (unsigned)(MAX_LINE - 1));
   res["ok"] = false;
   res["error"] = msg;
   serializeJson(res, Serial);
@@ -185,7 +217,7 @@ void setup() {
   pinMode(RELAY_PIN, OUTPUT);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   digitalWrite(LED_PIN, LOW);
-  digitalWrite(RELAY_PIN, LOW);  // fail safe: everything off at boot
+  digitalWrite(RELAY_PIN, relayLevel(0));  // fail safe: everything off at boot
   delay(200);
   Serial.println("HardwareMCP firmware ready");  // non-JSON banner; host ignores it
 }
@@ -199,8 +231,10 @@ void loop() {
     char c = (char)Serial.read();
     if (c == '\r') continue;
     if (c == '\n') {
-      if (!overflow && len > 0) {
-        buf[len] = '\0';
+      buf[len] = '\0';
+      if (overflow) {
+        sendLineTooLong(buf);
+      } else if (len > 0) {
         handleLine(buf);
       }
       len = 0;

@@ -1,8 +1,14 @@
 """End-to-end over a real socket: SerialDevice <-> simulator (no hardware needed)."""
 
+import socketserver
+import threading
+import time
+
 import pytest
 
+from hardware_mcp import protocol
 from hardware_mcp.devices import DeviceError
+from hardware_mcp.devices.mock import MockDevice
 from hardware_mcp.devices.serial_device import SerialDevice
 
 
@@ -25,3 +31,62 @@ def test_unreachable_device_raises_cleanly():
     dev = SerialDevice("ghost", url="socket://127.0.0.1:1", timeout=0.5)
     with pytest.raises(DeviceError):
         dev.describe()
+
+
+@pytest.fixture
+def booting_board():
+    """A fake board that, like an ESP32 reset by opening its port, drops every
+    byte it receives during its first `boot_s` seconds, then speaks the protocol.
+    Set `silent = True` for a board that never answers (no firmware)."""
+
+    class Handler(socketserver.StreamRequestHandler):
+        def handle(self):
+            booted_at = time.monotonic() + srv.boot_s
+            self.wfile.write(b"ets Jun  8 2016 00:22:57\r\nrst:0x1 (POWERON_RESET)\r\n")
+            for raw in self.rfile:
+                if srv.silent or time.monotonic() < booted_at:
+                    continue  # still booting: the UART isn't listening yet
+                req = protocol.decode(raw)
+                if req is not None:
+                    self.wfile.write(protocol.encode(protocol.handle_request(srv.device, req)))
+
+    srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler)
+    srv.daemon_threads = True
+    srv.boot_s = 0.6
+    srv.silent = False
+    srv.device = MockDevice("board", seed=1)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield srv
+    srv.shutdown()
+    srv.server_close()
+
+
+def test_first_request_survives_board_reset_on_connect(booting_board):
+    # The request timeout (0.5 s) is shorter than the boot (0.6 s): without the
+    # connect handshake, the first request would be lost and time out.
+    url = f"socket://127.0.0.1:{booting_board.server_address[1]}"
+    dev = SerialDevice("board", url=url, timeout=0.5, boot_timeout=3)
+    try:
+        assert {"led", "relay1"} <= {c.name for c in dev.describe()}
+        assert dev.write("relay1", 1) == 1
+    finally:
+        dev.close()
+
+
+def test_handshake_can_be_disabled(booting_board):
+    url = f"socket://127.0.0.1:{booting_board.server_address[1]}"
+    dev = SerialDevice("board", url=url, timeout=0.3, boot_timeout=0)
+    try:
+        with pytest.raises(DeviceError, match="no response"):
+            dev.describe()
+    finally:
+        dev.close()
+
+
+def test_silent_board_gives_a_clear_error(booting_board):
+    booting_board.silent = True
+    url = f"socket://127.0.0.1:{booting_board.server_address[1]}"
+    dev = SerialDevice("board", url=url, timeout=0.5, boot_timeout=0.6)
+    with pytest.raises(DeviceError, match="no reply .* of connecting"):
+        dev.describe()
+    assert dev._port is None  # the next call reconnects instead of reusing a dead port

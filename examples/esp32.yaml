@@ -8,6 +8,7 @@ devices:
     url: /dev/ttyUSB0
     baud: 115200
     timeout: 2
+    boot_timeout: 3     # opening the port restarts the board; wait up to this long for it
 
 policy:
   default: deny

@@ -8,11 +8,24 @@
 | Part | Notes |
 |---|---|
 | ESP32 DevKit (CP2102 or CH340) or ESP32-S3 DevKitC-1 | any board works; adjust the pins in `platformio.ini` |
-| 5 V relay module with **optocoupler** | IN → `RELAY_PIN` (26 on esp32dev, 4 on S3), VCC → 5V, GND → GND |
+| 5 V relay module with **optocoupler** | IN → `RELAY_PIN` (26 on esp32dev, 4 on S3), VCC → 5V, GND → GND. Check its trigger level: see [Relay polarity](#relay-polarity) |
 | USB fan or LED strip on the relay's low-voltage side | **Do not switch mains** for the demo |
 | Optional: DHT22 / SHT31 | for a real room-temperature channel (task 3.3) |
 
-Default channels: `chip_temp`, `button` (BOOT), `uptime`, `led`, `relay1`. The relay is **off at boot** for fail-safe behaviour.
+Default channels: `chip_temp`, `button` (BOOT), `uptime`, `led`, `relay1`. The relay is **off at boot** for fail-safe behaviour, provided the firmware knows your module's polarity.
+
+### Relay polarity
+
+Relay modules come in two kinds. If the firmware is built for the wrong one, the relay is **on** at boot and `relay1 = 1` turns it off.
+
+| Your module | Build flag | The relay energizes when IN is |
+|---|---|---|
+| Low-level trigger: most 5 V optocoupler modules, or a module with its H/L jumper on L | `-DRELAY_ACTIVE_LOW=1` (default) | LOW |
+| High-level trigger, or your own transistor/MOSFET driver | `-DRELAY_ACTIVE_LOW=0` | HIGH |
+
+The flag is in `build_flags` in `platformio.ini`. Either way, the agent sees `relay1 = 1` as on.
+
+**Check it before you connect a load.** Flash, power-cycle the board, and watch the relay: it must stay released (its LED off) after boot and click on only when you write `relay1 = 1`. If it's the other way round, flip the flag and flash again.
 
 ## Flash
 
@@ -41,6 +54,8 @@ hardware-mcp check --read
 ```
 
 **Close the PlatformIO serial monitor first.** Only one program can hold the port at a time.
+
+Opening the port restarts most boards (the USB chip's DTR/RTS lines are wired to reset), so every actuator returns to off whenever the server connects. The server waits for the board to boot by pinging it for up to `boot_timeout:` seconds (default 3). If your `setup()` takes longer, for example to join Wi-Fi, raise it.
 
 ## Test without a board (desktop host build)
 

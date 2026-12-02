@@ -63,10 +63,11 @@ Then repeat the 5 demo prompts from [06-connect-clients.md](06-connect-clients.m
 - [ ] Claude toggles the `led` with no prompt and `relay1` with a prompt; the relay clicks
 - [ ] Unplug USB → `read_channel` returns a clean error (no hang or crash); replug → works again without restarting the server
 - [ ] Reset the board mid-session → the server recovers
-- [ ] Power cycle → the relay is **off** at boot
+- [ ] Power cycle → the relay is **off** at boot (if not, fix `RELAY_ACTIVE_LOW`: see doc 03)
+- [ ] Right after plugging in, the first `check --read` succeeds (the connect handshake waits out the reset)
 
 **Home Assistant**
-- [ ] `check --read` lists only the allowlisted entities
+- [ ] `check --read` lists only the allowlisted entities; `entities: []` lists none
 - [ ] A switch toggles; a lock with a `deny` rule is refused and the audit log says `denied`
 - [ ] A wrong token → a clear HTTP 401 error
 

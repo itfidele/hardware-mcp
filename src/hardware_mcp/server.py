@@ -57,12 +57,16 @@ def create_server(
     # A resolver runs before the tool body. It asks the human (MCP elicitation)
     # only when the matching policy rule says "confirm". If the client does not
     # support elicitation, the call fails: confirm-rules fail closed.
+    # Each gate checks the device first, so the human is never asked to approve
+    # a call that would fail anyway (a ToolError from a resolver ends the call).
     def read_gate(device: str, channel: str) -> Any:
+        get_device(device)
         if policy.decide("read", device, channel) is Effect.CONFIRM:
             return Elicit(f"AI agent wants to READ '{channel}' on '{device}'. Allow?", Approval)
         return Approval(approve=True)
 
     def write_gate(device: str, channel: str, value: Value) -> Any:
+        get_device(device)
         if policy.decide("write", device, channel) is Effect.CONFIRM:
             return Elicit(
                 f"AI agent wants to set '{channel}' on '{device}' to {value!r}. Allow?", Approval

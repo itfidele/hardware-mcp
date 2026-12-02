@@ -1,4 +1,8 @@
-"""Append-only JSON Lines audit log of every hardware action an agent attempts."""
+"""Append-only JSON Lines audit log of hardware actions.
+
+Every write is logged, and so is every denied, declined or failed action. Allowed
+reads are not (too noisy); see docs/04-permissions.md.
+"""
 
 from __future__ import annotations
 
