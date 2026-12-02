@@ -14,5 +14,25 @@ HardwareMCP lets software agents cause **physical** effects. Treat its config li
 - Use the Home Assistant `entities:` allowlist.
 - Keep tokens in environment variables, not YAML.
 
+## Keeping secrets and personal data out of the repository
+
+Everything pushed to a public repository is public for good: every file in every commit, and every commit's author email. Three layers stop leaks:
+
+| Where | Checks | Effect |
+|---|---|---|
+| Your machine, on `git commit` and `git push` (after `pre-commit install`) | gitleaks for secrets; `scripts/check_public_safety.py` for emails, home-directory paths, LAN addresses, private files and commit emails | blocks before anything leaves your machine |
+| GitHub Actions, on every push and pull request (`public-safety.yml`) | the same checks, over the full history | catches anything that got past the hooks, such as `git push --no-verify` |
+| GitHub settings | email privacy with "Block command line pushes that expose my email"; secret scanning with push protection | blocks at the server |
+
+Releases are only published if the scan passes. To check the whole history at any time:
+
+```bash
+python scripts/check_public_safety.py --commits HEAD
+```
+
+## Supported versions
+
+Security fixes go into the latest release only.
+
 ## Reporting a vulnerability
 Email security@nexttek.io (or open a private GitHub security advisory) with steps to reproduce. Please don't open a public issue for vulnerabilities. We aim to respond within 72 hours.

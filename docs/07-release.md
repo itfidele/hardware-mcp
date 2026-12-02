@@ -11,6 +11,7 @@
 - [ ] The repo URL in `pyproject.toml` and the README is the real one
 - [ ] `CHANGELOG.md` has a 0.1.0 entry
 - [ ] SECURITY.md has been reviewed
+- [ ] `python scripts/check_public_safety.py --commits HEAD` passes: nothing personal anywhere in the history
 
 ## Publish to PyPI
 
@@ -23,7 +24,23 @@ pip install -i https://test.pypi.org/simple/ hardware-mcp   # in a clean venv
 twine upload dist/*
 ```
 
-Better: use **trusted publishing** with a GitHub Action on tag `v*`, which needs no API token (task 7.1).
+### Automated release (recommended)
+
+`.github/workflows/release.yml` runs when you push a `v*` tag. It runs the public-safety scan, builds the package and the firmware, publishes to PyPI with **trusted publishing** (no API token stored anywhere), and creates a GitHub release with the wheel, sdist and firmware `.bin` files attached.
+
+One-time setup:
+
+1. On PyPI, add a *pending trusted publisher* for `hardware-mcp`: your GitHub owner and repository, workflow `release.yml`, environment `pypi`.
+2. In the GitHub repo: Settings → Environments → create `pypi`. Add yourself as a required reviewer if you want to approve each upload.
+
+Then, for each release:
+
+```bash
+# set __version__ in src/hardware_mcp/__init__.py and date the CHANGELOG entry, then:
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+The workflow refuses a tag that doesn't match `__version__`. The manual steps above are still useful for a TestPyPI dry run.
 
 After publishing, users can run it with no clone at all:
 
@@ -51,7 +68,7 @@ Task 7.2 is a browser flasher using ESP Web Tools, so people can flash the board
 
 ## Tasks
 
-- [ ] **7.1** `.github/workflows/release.yml`: build, then publish to PyPI with trusted publishing, and attach firmware binaries.
+- [x] **7.1** `.github/workflows/release.yml`: build, then publish to PyPI with trusted publishing, and attach firmware binaries. Needs the one-time setup above.
 - [ ] **7.2** ESP Web Tools flasher page (GitHub Pages).
 - [ ] **7.3** Submit to the MCP server registries and lists.
 - [ ] **7.4** Docs site (MkDocs Material), built from `docs/`.

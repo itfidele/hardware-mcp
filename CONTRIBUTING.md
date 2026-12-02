@@ -5,7 +5,7 @@ Thanks for helping! Hardware plus AI agents is new territory, so safety and clar
 ## Setup
 See [docs/01-dev-setup.md](docs/01-dev-setup.md). In short:
 ```bash
-pip install -e ".[dev]" && pytest && ruff check .
+pip install -e ".[dev]" && pre-commit install && pytest && ruff check .
 ```
 
 ## Workflow
@@ -19,6 +19,7 @@ pip install -e ".[dev]" && pytest && ruff check .
 - Anything with a real-world effect goes through `enforce()` and the audit log. No exceptions.
 - Default to `deny`. New features must never widen what an existing config allows.
 - Secrets only via `*_env` config keys or environment variables.
+- Nothing personal in the repo: commit with your GitHub noreply email, and keep tokens, real hostnames, IP addresses and home-directory paths out of code, docs and examples. `pre-commit` checks this on every commit and push, and CI checks it again.
 - Firmware: actuators off at boot, and validate every write.
 - Keep the wire protocol backwards compatible. Breaking changes need a `protocol` version bump and a discussion issue.
 
@@ -26,4 +27,4 @@ pip install -e ".[dev]" && pytest && ruff check .
 Conventional commits: `feat:`, `fix:`, `docs:`, `test:`, `firmware:`, `chore:`.
 
 ## Code of conduct
-Be kind, assume good intent, and keep feedback about the code.
+See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). In short: be kind, assume good intent, and keep feedback about the code.

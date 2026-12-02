@@ -19,13 +19,14 @@ git clone https://github.com/nexttek/hardware-mcp && cd hardware-mcp
 python -m venv .venv
 source .venv/bin/activate            # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
+pre-commit install                   # checks for secrets and personal data on every commit and push
 ```
 
 Check the install:
 
 ```bash
 hardware-mcp --version               # hardware-mcp 0.1.0
-pytest                               # 56 passed (the firmware host tests skip without g++)
+pytest                               # all pass (the firmware host tests skip without g++)
 ruff check . && ruff format --check .
 ```
 

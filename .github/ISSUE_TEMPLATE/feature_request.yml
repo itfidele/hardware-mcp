@@ -1,0 +1,19 @@
+name: Feature request
+description: A new device backend, tool, policy option or anything else
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+  - type: textarea
+    id: safety
+    attributes:
+      label: Safety impact
+      description: Could this let an agent do something new in the physical world? How does the policy layer cover it?

@@ -1,0 +1,45 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Found a security problem?** Don't open a public issue: follow `SECURITY.md` in the repository.
+
+        This issue is public. Before pasting configs or logs, remove tokens, real hostnames,
+        IP addresses, home-directory paths and anything else personal.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. hardware-mcp check -c examples/mock.yaml --read
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Config (redacted)
+      render: yaml
+  - type: input
+    id: version
+    attributes:
+      label: hardware-mcp version
+      placeholder: hardware-mcp --version
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: OS, Python version, MCP client, board or Home Assistant version
+    validations:
+      required: true

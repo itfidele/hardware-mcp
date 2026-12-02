@@ -1,5 +1,8 @@
 # HardwareMCP
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+
 **Give AI agents safe hands on real hardware.**
 
 HardwareMCP is an open-source [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude, local LLMs and any other MCP client read sensors and control actuators on ESP32 boards, serial microcontrollers and Home Assistant, with a permission layer between the agent and the physical world.
@@ -30,7 +33,7 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install -e ".[dev]"
 
 hardware-mcp check -c examples/mock.yaml --read        # see the fake device
-pytest                                                  # 56 tests, all should pass
+pytest                                                  # every test should pass
 ```
 
 To simulate an ESP32 over a socket, use two terminals:
@@ -130,4 +133,4 @@ HardwareMCP controls physical devices, so read [SECURITY.md](SECURITY.md). Never
 
 ## License
 
-MIT © 2026 Nexttek Intelligence LLC. Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+MIT © 2026 Nexttek Solutions LLC. Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).

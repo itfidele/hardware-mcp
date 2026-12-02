@@ -1,16 +1,32 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
 name = "hardware-mcp"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Let AI agents safely read and control real hardware (ESP32, serial devices, Home Assistant) over the Model Context Protocol."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
-authors = [{ name = "Nexttek Intelligence LLC" }]
+authors = [{ name = "Nexttek Solutions LLC" }]
 keywords = ["mcp", "model-context-protocol", "esp32", "iot", "home-assistant", "ai-agents", "hardware"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Home Automation",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: System :: Hardware",
+  "Typing :: Typed",
+]
 dependencies = [
   "mcp>=2.0,<3",
   "pyserial>=3.5",
@@ -21,13 +37,19 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.5"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.5", "pre-commit>=3.2"]
 
 [project.scripts]
 hardware-mcp = "hardware_mcp.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/nexttek/hardware-mcp"
+Documentation = "https://github.com/nexttek/hardware-mcp/tree/main/docs"
+Issues = "https://github.com/nexttek/hardware-mcp/issues"
+Changelog = "https://github.com/nexttek/hardware-mcp/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/hardware_mcp/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/hardware_mcp"]
@@ -35,6 +57,7 @@ packages = ["src/hardware_mcp"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100

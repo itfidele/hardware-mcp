@@ -1,5 +1,9 @@
 # Changelog
 
+All notable changes to this project are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
+[Semantic Versioning](https://semver.org/).
+
 ## [0.1.0] - unreleased
 ### Added
 - MCP server with `list_devices`, `describe_device`, `get_policy`, `read_channel`, `write_channel`
@@ -13,3 +17,6 @@
 - Firmware replies `line too long` to oversized requests instead of dropping them silently
 - Home Assistant `entities:` allowlist fails closed: `[]` or an empty key exposes nothing
 - Unknown devices are rejected before the approval prompt is shown
+- Public-safety checks for secrets and personal data: pre-commit and pre-push hooks, and a GitHub Actions scan of the full history on every push
+- Release workflow: PyPI trusted publishing, firmware binaries and a GitHub release on `v*` tags
+- `py.typed` marker, package classifiers, issue and pull request templates, Dependabot, code of conduct

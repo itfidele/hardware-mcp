@@ -1,3 +1,4 @@
+# Python
 __pycache__/
 *.pyc
 .venv/
@@ -7,8 +8,26 @@ build/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
-audit.jsonl
-hardware-mcp.yaml
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Firmware (the host-test build lives here too; listed at the root so packaging skips it)
 .pio/
+firmware/esp32/test/host/.deps/
+firmware/esp32/test/host/fw_host*
+
+# Editors and OS
 .vscode/
+.idea/
+.DS_Store
+
+# Secrets and personal data (scripts/check_public_safety.py also blocks these)
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+audit*.jsonl
+hardware-mcp.yaml
+.claude/settings.local.json
