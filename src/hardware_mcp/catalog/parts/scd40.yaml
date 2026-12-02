@@ -16,3 +16,10 @@ libraries: [sensirion/Sensirion I2C SCD4x]
 notes:
   - Draws short current peaks of about 200 mA while measuring; count it in the power budget.
   - The first reading arrives about 5 seconds after start.
+esphome:
+  sensor:
+    - platform: scd4x
+      address: "{address}"
+      co2: {name: "{name} CO2"}
+      temperature: {name: "{name} temperature"}
+      humidity: {name: "{name} humidity"}

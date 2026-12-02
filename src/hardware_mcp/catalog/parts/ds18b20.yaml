@@ -13,3 +13,12 @@ libraries: [milesburton/DallasTemperature, paulstoffregen/OneWire]
 notes:
   - Probe wires are usually red = VCC, black = GND, yellow = DATA; check your probe's label.
   - Several probes can share one DATA pin and one resistor.
+esphome:
+  one_wire:
+    - platform: gpio
+      pin: "{pin:DATA}"
+      id: "{bus_id}"
+  sensor:
+    - platform: dallas_temp
+      one_wire_id: "{bus_id}"
+      name: "{name} temperature"

@@ -30,6 +30,7 @@ class Config:
     devices: list[DeviceConfig]
     policy: Policy
     audit_log: Path | None = None
+    catalog_dirs: list[Path] = field(default_factory=list)
 
 
 def _expand_env(options: dict[str, Any]) -> dict[str, Any]:
@@ -78,8 +79,16 @@ def parse_config(data: dict[str, Any], base_dir: Path | None = None) -> Config:
         if not audit_path.is_absolute() and base_dir is not None:
             audit_path = base_dir / audit_path
 
+    catalog_dirs = []
+    for raw_dir in data.get("catalog_dirs") or []:
+        d = Path(os.path.expanduser(str(raw_dir)))
+        catalog_dirs.append(base_dir / d if not d.is_absolute() and base_dir is not None else d)
+
     return Config(
-        devices=devices, policy=Policy.from_dict(data.get("policy")), audit_log=audit_path
+        devices=devices,
+        policy=Policy.from_dict(data.get("policy")),
+        audit_log=audit_path,
+        catalog_dirs=catalog_dirs,
     )
 
 

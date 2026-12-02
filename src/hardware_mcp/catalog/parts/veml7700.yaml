@@ -11,3 +11,8 @@ power: {rail: 3v3, max_current_ma: 1}
 channels:
   - {name: illuminance, kind: sensor, unit: lx, device_class: illuminance, range: [0, 120000]}
 libraries: [adafruit/Adafruit VEML7700 Library]
+esphome:
+  sensor:
+    - platform: veml7700
+      address: "{address}"
+      ambient_light: {name: "{name} illuminance"}

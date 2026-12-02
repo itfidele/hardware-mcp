@@ -15,3 +15,11 @@ channels:
 libraries: [adafruit/Adafruit INA219]
 notes:
   - Goes in series with the load's positive supply (VIN+ from the supply, VIN- to the load). Up to 26 V DC only.
+esphome:
+  sensor:
+    - platform: ina219
+      address: "{address}"
+      shunt_resistance: 0.1 ohm
+      bus_voltage: {name: "{name} bus voltage"}
+      current: {name: "{name} current"}
+      power: {name: "{name} power"}

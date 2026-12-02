@@ -12,3 +12,9 @@ channels:
 notes:
   - Most of these modules switch on when IN is LOW. Set RELAY_ACTIVE_LOW to match (docs/03-esp32-firmware.md).
   - Switch low-voltage loads only. Never mains without a qualified installer (SECURITY.md).
+esphome:
+  switch:
+    - platform: gpio
+      pin: {number: "{pin:IN}", inverted: true}  # most relay modules switch on when IN is LOW
+      name: "{name}"
+      restore_mode: ALWAYS_OFF  # off at every boot, like the HardwareMCP firmware

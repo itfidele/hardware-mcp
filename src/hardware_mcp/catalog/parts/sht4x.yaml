@@ -14,3 +14,9 @@ channels:
 libraries: [adafruit/Adafruit SHT4x Library]
 notes:
   - Accurate and low-cost; the default choice for room temperature and humidity.
+esphome:
+  sensor:
+    - platform: sht4x
+      address: "{address}"
+      temperature: {name: "{name} temperature"}
+      humidity: {name: "{name} humidity"}

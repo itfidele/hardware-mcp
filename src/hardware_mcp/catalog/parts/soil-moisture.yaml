@@ -13,3 +13,10 @@ notes:
   - Power it from 3V3 so its output never exceeds the ESP32's 3.3 V input limit.
   - Calibrate once - read it dry in air and in a glass of water - then map raw readings to percent.
   - Don't submerge the electronics above the line on the board.
+esphome:
+  sensor:
+    - platform: adc
+      pin: "{pin:AOUT}"
+      name: "{name} raw"
+      attenuation: 12db
+      update_interval: 10s

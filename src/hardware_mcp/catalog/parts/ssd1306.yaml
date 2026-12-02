@@ -11,3 +11,9 @@ power: {rail: 3v3, max_current_ma: 25}
 channels:
   - {name: text, kind: actuator, description: Text shown on the display}
 libraries: [adafruit/Adafruit SSD1306]
+esphome:
+  display:
+    - platform: ssd1306_i2c
+      id: "{id}"
+      model: SSD1306 128x64
+      address: "{address}"

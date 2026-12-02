@@ -16,3 +16,10 @@ channels:
 libraries: [adafruit/Adafruit BME280 Library]
 notes:
   - Cheap "BME280" boards are sometimes a BMP280, which has no humidity. The chip ID tells them apart (0x60 BME280, 0x58 BMP280).
+esphome:
+  sensor:
+    - platform: bme280_i2c
+      address: "{address}"
+      temperature: {name: "{name} temperature"}
+      humidity: {name: "{name} humidity"}
+      pressure: {name: "{name} pressure"}

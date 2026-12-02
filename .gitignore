@@ -31,3 +31,5 @@ firmware/esp32/test/host/fw_host*
 audit*.jsonl
 hardware-mcp.yaml
 .claude/settings.local.json
+secrets.yaml
+.esphome/

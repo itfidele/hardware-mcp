@@ -66,6 +66,7 @@ PRIVATE_FILES = [
     (".netrc", "stored credentials"),
     (".pypirc", "PyPI credentials"),
     ("credentials.json", "stored credentials"),
+    ("secrets.yaml", "ESPHome secrets (Wi-Fi password, API key)"),
     ("settings.local.json", "personal local settings"),
     ("audit*.jsonl", "HardwareMCP audit log (a record of your hardware activity)"),
     (

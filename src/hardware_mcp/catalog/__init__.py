@@ -12,12 +12,18 @@ against the models below. Conventions (see docs/08-parts-and-planning.md):
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from functools import cache
 from importlib import resources
-from typing import Literal
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+if TYPE_CHECKING:  # Python 3.11+ location; only needed for type checking
+    from importlib.resources.abc import Traversable
 
 Rail = Literal["3v3", "5v"]
 Role = Literal[
@@ -74,10 +80,10 @@ class Signal(_Model):
 
 
 class Part(_Model):
-    id: str
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$", description="Lower-case id, such as sht4x")
     name: str
     category: Literal["environment", "air", "light", "distance", "motion", "presence", "power",
-                      "display", "output", "soil"]  # fmt: skip
+                      "display", "output", "soil", "other"]  # fmt: skip
     measures: list[str] = []
     interface: Literal["i2c", "uart", "onewire", "digital", "analog", "pwm"]
     connector: Literal["qwiic", "pins"]
@@ -85,8 +91,13 @@ class Part(_Model):
     uart: UARTSpec | None = None
     signals: list[Signal] = []
     power: Power
-    channels: list[ChannelSpec]
+    channels: list[ChannelSpec] = []
     libraries: list[str] = Field([], description="PlatformIO registry ids (owner/name)")
+    esphome: dict[str, Any] | None = Field(
+        None,
+        description="ESPHome config snippet. Placeholders: {name}, {address}, {pin:<LABEL>}, "
+        "{uart_id}, {bus_id}",
+    )
     notes: list[str] = []
     verified: bool = False
 
@@ -122,6 +133,7 @@ class Board(_Model):
     id: str
     name: str
     chip: str
+    pio_board: str = Field(description="PlatformIO / ESPHome board id, such as esp32dev")
     pio_env: str | None = Field(None, description="Environment in firmware/esp32/platformio.ini")
     logic_voltage: float = 3.3
     qwiic_port: bool = False
@@ -145,34 +157,26 @@ class CatalogError(ValueError):
     """Unknown part or board, or an invalid catalog file."""
 
 
-def _load(kind: str, model: type[_Model]) -> dict[str, _Model]:
+BUILT_IN = "built-in"
+
+
+def _load(folder: Traversable, kind: str, model: type[_Model], where: str) -> dict[str, _Model]:
     items: dict[str, _Model] = {}
-    folder = resources.files(__name__) / kind
     for entry in sorted(folder.iterdir(), key=lambda e: e.name):
         if not entry.name.endswith(".yaml"):
             continue
-        data = yaml.safe_load(entry.read_text(encoding="utf-8"))
+        label = f"{where}/{kind}/{entry.name}"
         try:
-            item = model.model_validate(data)
-        except ValueError as exc:
-            raise CatalogError(f"{kind}/{entry.name}: {exc}") from exc
+            item = model.model_validate(yaml.safe_load(entry.read_text(encoding="utf-8")))
+        except (ValueError, yaml.YAMLError) as exc:
+            raise CatalogError(f"{label}: {exc}") from exc
         if f"{item.id}.yaml" != entry.name:  # type: ignore[attr-defined]
-            raise CatalogError(f"{kind}/{entry.name}: id must match the file name")
+            raise CatalogError(f"{label}: id must match the file name")
         items[item.id] = item  # type: ignore[attr-defined]
     return items
 
 
-@cache
-def parts() -> dict[str, Part]:
-    return _load("parts", Part)  # type: ignore[return-value]
-
-
-@cache
-def boards() -> dict[str, Board]:
-    return _load("boards", Board)  # type: ignore[return-value]
-
-
-def _lookup(kind: str, key: str, table: dict[str, _Model]) -> _Model:
+def _lookup(kind: str, key: str, table: Mapping[str, _Model]) -> _Model:
     if key in table:
         return table[key]
     close = [k for k in table if key.lower() in k or k in key.lower()]
@@ -180,9 +184,93 @@ def _lookup(kind: str, key: str, table: dict[str, _Model]) -> _Model:
     raise CatalogError(f"Unknown {kind} {key!r}.{hint}")
 
 
+@dataclass(frozen=True)
+class Catalog:
+    """Parts and boards from the built-in catalog, your own folders, and custom parts.
+
+    Ids must be unique across all sources: a clash is an error, never a silent
+    override, so nobody plans with different data than they think.
+    """
+
+    parts: Mapping[str, Part]
+    boards: Mapping[str, Board]
+    sources: Mapping[str, str] = field(default_factory=dict)  # "part:<id>" -> where from
+
+    def get_part(self, part_id: str) -> Part:
+        return _lookup("part", part_id, self.parts)  # type: ignore[return-value]
+
+    def get_board(self, board_id: str) -> Board:
+        return _lookup("board", board_id, self.boards)  # type: ignore[return-value]
+
+    def source(self, kind: str, item_id: str) -> str:
+        return self.sources.get(f"{kind}:{item_id}", BUILT_IN)
+
+    def _merge(self, kind: str, new: Mapping[str, _Model], where: str) -> dict[str, _Model]:
+        table: dict[str, _Model] = dict(self.parts if kind == "part" else self.boards)
+        for item_id, item in new.items():
+            if item_id in table:
+                raise CatalogError(
+                    f"{where}: {kind} id {item_id!r} is already in the catalog "
+                    f"({self.source(kind, item_id)}). Choose another id."
+                )
+            table[item_id] = item
+        return table
+
+    def with_dirs(self, dirs: list[str | Path]) -> Catalog:
+        """Add each folder's parts/*.yaml and boards/*.yaml."""
+        cat = self
+        for d in dirs:
+            root = Path(d).expanduser()
+            if not (root / "parts").is_dir() and not (root / "boards").is_dir():
+                raise CatalogError(f"{root}: expected a parts/ or boards/ folder inside it")
+            new_parts = _load(root / "parts", "parts", Part, str(root)) if (
+                root / "parts").is_dir() else {}  # fmt: skip
+            new_boards = _load(root / "boards", "boards", Board, str(root)) if (
+                root / "boards").is_dir() else {}  # fmt: skip
+            sources = dict(cat.sources)
+            sources.update({f"part:{k}": str(root) for k in new_parts})
+            sources.update({f"board:{k}": str(root) for k in new_boards})
+            cat = Catalog(
+                parts=cat._merge("part", new_parts, str(root)),  # type: ignore[arg-type]
+                boards=cat._merge("board", new_boards, str(root)),  # type: ignore[arg-type]
+                sources=sources,
+            )
+        return cat
+
+    def with_parts(self, custom: list[Part], where: str = "custom") -> Catalog:
+        """Add parts described inline, for example by the AI from a datasheet."""
+        new = {p.id: p for p in custom}
+        if len(new) != len(custom):
+            raise CatalogError("custom_parts: two custom parts share an id")
+        sources = dict(self.sources)
+        sources.update({f"part:{k}": where for k in new})
+        return Catalog(
+            parts=self._merge("part", new, where),  # type: ignore[arg-type]
+            boards=self.boards,
+            sources=sources,
+        )
+
+
+@cache
+def builtin() -> Catalog:
+    root = resources.files(__name__)
+    return Catalog(
+        parts=_load(root / "parts", "parts", Part, BUILT_IN),  # type: ignore[arg-type]
+        boards=_load(root / "boards", "boards", Board, BUILT_IN),  # type: ignore[arg-type]
+    )
+
+
+def parts() -> Mapping[str, Part]:
+    return builtin().parts
+
+
+def boards() -> Mapping[str, Board]:
+    return builtin().boards
+
+
 def get_part(part_id: str) -> Part:
-    return _lookup("part", part_id, parts())  # type: ignore[return-value]
+    return builtin().get_part(part_id)
 
 
 def get_board(board_id: str) -> Board:
-    return _lookup("board", board_id, boards())  # type: ignore[return-value]
+    return builtin().get_board(board_id)

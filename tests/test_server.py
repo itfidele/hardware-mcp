@@ -53,6 +53,7 @@ async def test_lists_tools_without_leaking_approval_param(server):
         "list_parts",
         "get_part",
         "plan_project",
+        "esphome_config",
     }
     assert "approval" not in json.dumps(tools["write_channel"].input_schema)
 
@@ -191,3 +192,31 @@ async def test_planning_tools(server):
         assert plan["errors"] == [] and "# Wiring guide" in plan["wiring_guide"]
         r = await c.call_tool("plan_project", {"board": "esp32-s3-devkitc-1", "parts": ["nope"]})
         assert r.is_error and "Unknown part" in r.content[0].text
+
+
+async def test_custom_parts_and_esphome_tools(server):
+    custom = {
+        "id": "ads1115",
+        "name": "TI ADS1115 16-bit ADC",
+        "category": "other",
+        "interface": "i2c",
+        "connector": "qwiic",
+        "i2c": {"addresses": [0x48]},
+        "power": {"rail": "3v3", "max_current_ma": 1},
+    }
+    async with Client(server) as c:
+        plan = payload(
+            await c.call_tool(
+                "plan_project",
+                {"board": "esp32-s3-devkitc-1", "parts": ["ads1115"], "custom_parts": [custom]},
+            )
+        )
+        assert plan["i2c"]["devices"] == [{"part": "ads1115", "address": "0x48"}]
+        out = payload(
+            await c.call_tool(
+                "esphome_config",
+                {"board": "esp32-s3-devkitc-1", "parts": ["sht4x", "xm125"], "name": "My Room"},
+            )
+        )
+        assert out["file_name"] == "my-room.yaml" and "platform: sht4x" in out["yaml"]
+        assert out["unsupported_parts"] == ["xm125"] and out["next_steps"]

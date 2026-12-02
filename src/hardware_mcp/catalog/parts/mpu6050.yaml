@@ -19,3 +19,13 @@ channels:
 libraries: [adafruit/Adafruit MPU6050]
 notes:
   - Plug-in (STEMMA QT) versions exist. The common GY-521 board has none; wire VCC to 3V3, GND, SDA and SCL by hand.
+esphome:
+  sensor:
+    - platform: mpu6050
+      address: "{address}"
+      accel_x: {name: "{name} accel x"}
+      accel_y: {name: "{name} accel y"}
+      accel_z: {name: "{name} accel z"}
+      gyro_x: {name: "{name} gyro x"}
+      gyro_y: {name: "{name} gyro y"}
+      gyro_z: {name: "{name} gyro z"}

@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .catalog import Board, Part, Signal, get_board, get_part
+from .catalog import BUILT_IN, Board, Catalog, Part, Signal, builtin
 
 QWIIC_WIRES = [("black", "GND"), ("red", "3V3"), ("blue", "SDA"), ("yellow", "SCL")]
 BOARD_INPUTS = {"digital_in", "analog_in", "uart_rx", "onewire"}  # lines the board reads
@@ -30,11 +30,11 @@ class _Instance:
     part: Part
 
 
-def _instances(part_ids: list[str]) -> list[_Instance]:
+def _instances(part_ids: list[str], catalog: Catalog) -> list[_Instance]:
     seen: dict[str, int] = {}
     out = []
     for pid in part_ids:
-        part = get_part(pid)
+        part = catalog.get_part(pid)
         seen[pid] = seen.get(pid, 0) + 1
         out.append(_Instance(pid if seen[pid] == 1 else f"{pid}_{seen[pid]}", part))
     return out
@@ -63,15 +63,20 @@ def _ohms(value: int) -> str:
     return f"{value / 1000:g} kΩ" if value >= 1000 else f"{value} Ω"
 
 
-def plan_project(board_id: str, part_ids: list[str]) -> dict[str, Any]:
+def plan_project(
+    board_id: str, part_ids: list[str], catalog: Catalog | None = None
+) -> dict[str, Any]:
     """Plan pins, power and wiring for ``part_ids`` on ``board_id``.
 
     Raises CatalogError for an unknown board or part. Problems with the
     combination (no free pin, address clash, over budget) are returned in
     ``errors`` and ``warnings`` so the AI can adjust the plan with the user.
+    ``catalog`` defaults to the built-in one; pass one with your own folders
+    or custom parts added.
     """
-    board = get_board(board_id)
-    instances = _instances(part_ids)
+    catalog = catalog or builtin()
+    board = catalog.get_board(board_id)
+    instances = _instances(part_ids, catalog)
     errors: list[str] = []
     warnings: list[str] = []
     extra: list[str] = []
@@ -148,6 +153,16 @@ def plan_project(board_id: str, part_ids: list[str]) -> dict[str, Any]:
             )
 
     libraries = sorted({lib for inst in instances for lib in inst.part.libraries})
+    outside = sorted(
+        {i.part.id for i in instances if catalog.source("part", i.part.id) != BUILT_IN}
+    )
+    if outside:
+        warnings.append(
+            "From your own catalog or description, not the built-in one: "
+            + ", ".join(outside)
+            + ". "
+            "Check their pins, voltages and addresses against each datasheet."
+        )
     unverified = sorted({i.part.id for i in instances if not i.part.verified})
     if unverified:
         warnings.append(

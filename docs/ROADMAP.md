@@ -54,7 +54,11 @@ From that file HardwareMCP plans pins, writes the wiring guide, builds the firmw
 - [x] Pin planner and power budget for a board plus parts
 - [x] Wiring guide as step-by-step tables
 - [ ] Wiring diagram image
-- [ ] Firmware generated from the project file
+- [x] Sensors not in the catalog: custom parts from a datasheet, your own catalog folders, `new-part` templates
+- [x] Project files
+- [x] ESPHome configuration generated from the plan, checked by ESPHome's validator in CI
+- [ ] Direct ESPHome backend (native API), so ESPHome boards work without Home Assistant
+- [ ] HardwareMCP USB firmware modules per part, built from the project file
 - [ ] Detection: I2C scan with chip-ID checks, 1-Wire search
 - [ ] `verify_project`: pass/fail per part, with the likely wiring fault
 - [ ] Workflow guides: Claude skill and `AGENTS.md`

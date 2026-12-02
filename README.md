@@ -90,8 +90,9 @@ To try the TCP simulator, run `hardware-mcp sim` in one terminal. In a second te
 | `list_parts` | Search the parts catalog: temperature, CO2, distance, 24 and 60 GHz radars, and more. |
 | `get_part` | Look up one part’s connection, power, I2C address, channels, and notes. |
 | `plan_project` | Assign safe pins, check addresses, voltages, and power, and write a step-by-step wiring guide. |
+| `esphome_config` | Turn a plan into an ESPHome configuration, for firmware with community-tested sensor drivers. |
 
-The planning tools are read-only: they help you choose parts and wire them before anything is powered. [Parts and planning](docs/08-parts-and-planning.md)
+The planning tools are read-only: they help you choose parts and wire them before anything is powered. Sensors that aren’t in the catalog can be described from their datasheet. [Parts and planning](docs/08-parts-and-planning.md)
 
 Building a device that speaks the protocol? Start with the [wire format](docs/PROTOCOL.md). To work on the server, see the [architecture](docs/00-architecture.md) and [contributor guide](CONTRIBUTING.md).
 

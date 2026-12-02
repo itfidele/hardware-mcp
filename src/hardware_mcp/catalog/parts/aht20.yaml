@@ -12,3 +12,10 @@ channels:
   - {name: temperature, kind: sensor, unit: "°C", device_class: temperature, range: [-40, 85]}
   - {name: humidity, kind: sensor, unit: "%", device_class: humidity, range: [0, 100]}
 libraries: [adafruit/Adafruit AHTX0]
+esphome:
+  sensor:
+    - platform: aht10
+      variant: AHT20
+      address: "{address}"
+      temperature: {name: "{name} temperature"}
+      humidity: {name: "{name} humidity"}

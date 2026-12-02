@@ -1,6 +1,7 @@
 id: esp32-s3-devkitc-1
 name: ESP32-S3-DevKitC-1 (and N16R8 copies)
 chip: esp32s3
+pio_board: esp32-s3-devkitc-1
 pio_env: esp32-s3
 logic_voltage: 3.3
 qwiic_port: false

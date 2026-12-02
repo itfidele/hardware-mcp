@@ -49,6 +49,22 @@ jobs:
       - run: python -m build
       - run: twine check --strict dist/*
 
+  esphome:
+    # Generated ESPHome configs must pass ESPHome's own validator. Bump the pin
+    # deliberately: a new ESPHome release can rename components or options.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]" "esphome==2026.11.2"
+      - run: pytest -v tests/test_universal.py -k esphome_validation
+        env:
+          HARDWARE_MCP_ESPHOME: esphome
+
   firmware:
     runs-on: ubuntu-latest
     steps:

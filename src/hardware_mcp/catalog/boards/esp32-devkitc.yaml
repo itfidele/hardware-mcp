@@ -1,6 +1,7 @@
 id: esp32-devkitc
 name: ESP32 DevKitC / DevKit V1 (ESP32-WROOM-32)
 chip: esp32
+pio_board: esp32dev
 pio_env: esp32dev
 logic_voltage: 3.3
 qwiic_port: false

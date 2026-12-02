@@ -22,6 +22,8 @@ All notable changes to this project are documented here. The format is based on
 - Parts catalog (19 sensors, radars and outputs, plug-in first) and board profiles (ESP32, ESP32-S3)
 - Pin planner with I2C address, UART, voltage and power checks, and a step-by-step wiring guide
 - MCP tools `list_boards`, `list_parts`, `get_part`, `plan_project`; CLI commands `parts` and `plan`
+- Sensors not in the catalog: `custom_parts` from a datasheet, your own catalog folders (`catalog_dirs`), `hardware-mcp new-part`
+- Project files, and ESPHome configuration generation (`esphome_config` tool, `hardware-mcp esphome` and `esphome-secrets`), validated against ESPHome in CI
 - Public-safety checks for secrets and personal data: pre-commit and pre-push hooks, and a GitHub Actions scan of the full history on every push
 - Email findings in files and commit metadata warn by default. Enable strict email checks to make them block commits, pushes and releases.
 - Release workflow: PyPI trusted publishing, firmware binaries and a GitHub release on `v*` tags

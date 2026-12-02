@@ -13,3 +13,8 @@ channels:
 libraries: [pololu/VL53L1X]
 notes:
   - Measures with an invisible laser in a narrow cone; aim it at the target, not at glass.
+esphome:
+  sensor:
+    - platform: vl53l1x
+      address: "{address}"
+      name: "{name} distance"

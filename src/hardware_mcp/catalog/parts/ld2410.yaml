@@ -18,3 +18,26 @@ notes:
   - Detects people who are sitting still (breathing), which a PIR sensor can't.
   - Needs 5 V power; its signals are 3.3 V, so they connect straight to the ESP32.
   - The original LD2410 has 1.27 mm pins; the LD2410B and LD2410C have 2.54 mm pins that fit jumper wires.
+esphome:
+  uart:
+    - id: "{uart_id}"
+      rx_pin: "{pin:TX}"
+      tx_pin: "{pin:RX}"
+      baud_rate: 256000
+      parity: NONE
+      stop_bits: 1
+  ld2410:
+    - id: "{id}"
+      uart_id: "{uart_id}"
+  binary_sensor:
+    - platform: ld2410
+      ld2410_id: "{id}"
+      has_target: {name: "{name} presence"}
+    - platform: gpio
+      pin: "{pin:OUT}"
+      name: "{name} OUT pin"
+      device_class: occupancy
+  sensor:
+    - platform: ld2410
+      ld2410_id: "{id}"
+      detection_distance: {name: "{name} distance"}

@@ -1,0 +1,7 @@
+# A project file: the board, the parts, and where your own part definitions live.
+#   hardware-mcp plan --project examples/projects/greenhouse.yaml
+#   hardware-mcp esphome --project examples/projects/greenhouse.yaml -o greenhouse-esphome.yaml
+name: greenhouse
+board: esp32-s3-devkitc-1
+parts: [sht4x, scd40, ld2410, soil-moisture, relay]
+# catalog_dirs: [./catalog]   # your own parts/ folder, relative to this file

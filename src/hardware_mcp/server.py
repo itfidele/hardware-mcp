@@ -11,8 +11,11 @@ from . import __version__, catalog
 from .audit import AuditLog
 from .config import Config
 from .devices import Device, DeviceError, build_devices
+from .esphome_gen import ESPHomeError
+from .esphome_gen import esphome_config as make_esphome
 from .permissions import Effect
 from .planner import plan_project as make_plan
+from .project import build_catalog, slug
 
 INSTRUCTIONS = """\
 HardwareMCP gives you access to real physical hardware. Actions can have real-world
@@ -28,6 +31,12 @@ To help someone build a new hardware project:
   use the plan, and show the user its wiring_guide before they wire anything.
 - Resolve the plan's errors with the user, and point out its warnings, especially
   parts not yet verified on real hardware.
+- For a sensor not in the catalog, describe it in custom_parts from its datasheet,
+  using a similar catalog part (get_part) as the template. Never guess values the
+  datasheet doesn't give; ask the user instead.
+- For firmware, esphome_config turns the plan into an ESPHome config with
+  community-tested drivers. Uploading is the user's step: never run it yourself
+  without their approval.
 """
 
 Value = bool | int | float | str
@@ -48,6 +57,7 @@ def create_server(
     policy = config.policy
     audit = AuditLog(config.audit_log)
 
+    cat = build_catalog(config.catalog_dirs)  # built-in parts plus your own folders
     server = MCPServer(name, instructions=INSTRUCTIONS, version=__version__)
 
     def get_device(device: str) -> Device:
@@ -115,12 +125,15 @@ def create_server(
     def catalog_call(fn: Any, *args: Any) -> Any:
         try:
             return fn(*args)
-        except catalog.CatalogError as exc:
+        except (catalog.CatalogError, ESPHomeError) as exc:
             raise ToolError(str(exc)) from exc
+
+    def with_custom(custom_parts: list[catalog.Part] | None) -> catalog.Catalog:
+        return catalog_call(cat.with_parts, custom_parts) if custom_parts else cat
 
     @server.tool(description="List the boards HardwareMCP can plan projects for.")
     async def list_boards() -> dict[str, Any]:
-        return {"boards": [{**b.summary(), "notes": b.notes} for b in catalog.boards().values()]}
+        return {"boards": [{**b.summary(), "notes": b.notes} for b in cat.boards.values()]}
 
     @server.tool(
         description=(
@@ -132,35 +145,71 @@ def create_server(
     async def list_parts(query: str | None = None, plug_in_only: bool = False) -> dict[str, Any]:
         q = (query or "").lower()
         found = []
-        for p in catalog.parts().values():
+        for p in cat.parts.values():
             text = " ".join([p.id, p.name, p.category, *p.measures]).lower()
             if q and q not in text:
                 continue
             if plug_in_only and p.connector != "qwiic":
                 continue
-            found.append(p.summary())
+            found.append({**p.summary(), "esphome": p.esphome is not None})
         return {"parts": found, "count": len(found)}
 
     @server.tool(
         description="Full details of one part: connection, power, I2C address, channels, "
-        "libraries and notes."
+        "libraries, ESPHome snippet and notes. Use it as a template for custom_parts."
     )
     async def get_part(part: str) -> dict[str, Any]:
-        p = catalog_call(catalog.get_part, part)
+        p = catalog_call(cat.get_part, part)
         data = p.model_dump(by_alias=True, exclude_none=True)
         if p.i2c:
             data["i2c"]["addresses"] = [f"0x{a:02X}" for a in p.i2c.addresses]
+        data["source"] = cat.source("part", p.id)
         return data
+
+    custom_help = (
+        " For a sensor not in the catalog, describe it in custom_parts from its datasheet "
+        "(same fields as get_part returns; leave verified false) and list its id in parts."
+    )
 
     @server.tool(
         description=(
             "Plan a hardware project before anything is wired: assigns safe pins on the board, "
             "checks I2C addresses, UART count, signal voltages and the power budget, and returns "
-            "a step-by-step wiring_guide (Markdown) to show the user. Read-only."
+            "a step-by-step wiring_guide (Markdown) to show the user. Read-only." + custom_help
         )
     )
-    async def plan_project(board: str, parts: list[str]) -> dict[str, Any]:
-        return catalog_call(make_plan, board, parts)
+    async def plan_project(
+        board: str, parts: list[str], custom_parts: list[catalog.Part] | None = None
+    ) -> dict[str, Any]:
+        return catalog_call(make_plan, board, parts, with_custom(custom_parts))
+
+    @server.tool(
+        description=(
+            "Generate an ESPHome configuration (YAML) for a planned project. ESPHome builds the "
+            "firmware with community-tested drivers and uploads it; the board then joins Wi-Fi. "
+            "Returns the YAML to save as file_name, plus parts ESPHome has no driver for. "
+            "Read-only: it neither builds nor uploads anything." + custom_help
+        )
+    )
+    async def esphome_config(
+        board: str,
+        parts: list[str],
+        name: str = "hardware-project",
+        custom_parts: list[catalog.Part] | None = None,
+    ) -> dict[str, Any]:
+        project_cat = with_custom(custom_parts)
+        plan = catalog_call(make_plan, board, parts, project_cat)
+        out = catalog_call(make_esphome, plan, project_cat, slug(name))
+        out["plan_warnings"] = plan["warnings"]
+        out["next_steps"] = [
+            f"Save the YAML as {out['file_name']} in an empty project folder.",
+            "Run `hardware-mcp esphome-secrets <folder>` to create secrets.yaml (git-ignored), "
+            "then put your Wi-Fi name and password in it.",
+            "Wire the parts as in plan_project's wiring_guide, with USB unplugged.",
+            f"Ask the user to run `esphome run {out['file_name']}` themselves: the first upload "
+            "goes over USB, later ones over Wi-Fi.",
+        ]
+        return out
 
     @server.tool(description="Show what the agent may read or write (allow / confirm / deny).")
     async def get_policy() -> dict[str, Any]:

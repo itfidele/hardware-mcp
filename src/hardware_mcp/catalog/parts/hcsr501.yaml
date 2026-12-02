@@ -12,3 +12,9 @@ channels:
 notes:
   - Needs about a minute after power-on to settle; readings before then are unreliable.
   - The two potentiometers set sensitivity and how long OUT stays high.
+esphome:
+  binary_sensor:
+    - platform: gpio
+      pin: "{pin:OUT}"
+      name: "{name} motion"
+      device_class: motion
