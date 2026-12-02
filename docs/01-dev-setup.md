@@ -15,7 +15,7 @@
 ## Steps
 
 ```bash
-git clone https://github.com/nexttek/hardware-mcp && cd hardware-mcp
+git clone https://github.com/itfidele/hardware-mcp && cd hardware-mcp
 python -m venv .venv
 source .venv/bin/activate            # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"

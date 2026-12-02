@@ -8,7 +8,7 @@
 - [ ] `pytest` and `ruff` are green in CI
 - [ ] README has the demo GIF, a photo of the hardware and the quickstart; a fresh clone works in under 5 minutes
 - [ ] The name is checked: the `hardware-mcp` name is free on PyPI and GitHub (rename it if not)
-- [ ] The repo URL in `pyproject.toml` and the README is the real one
+- [x] The repo URL in `pyproject.toml` and the README is the real one
 - [ ] `CHANGELOG.md` has a 0.1.0 entry
 - [ ] SECURITY.md has been reviewed
 - [ ] `python scripts/check_public_safety.py --commits HEAD` passes: nothing personal anywhere in the history

@@ -1,5 +1,7 @@
 # HardwareMCP
 
+[![CI](https://github.com/itfidele/hardware-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/itfidele/hardware-mcp/actions/workflows/ci.yml)
+[![Public safety](https://github.com/itfidele/hardware-mcp/actions/workflows/public-safety.yml/badge.svg)](https://github.com/itfidele/hardware-mcp/actions/workflows/public-safety.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
@@ -28,7 +30,7 @@ Agents can already write code and send email. Flipping a relay is different: it 
 ## Quickstart (5 minutes, no hardware)
 
 ```bash
-git clone https://github.com/nexttek/hardware-mcp && cd hardware-mcp
+git clone https://github.com/itfidele/hardware-mcp && cd hardware-mcp
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 
