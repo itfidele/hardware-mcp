@@ -1,0 +1,20 @@
+id: ld2410
+name: HLK-LD2410 24 GHz mmWave human presence radar
+category: presence
+measures: [presence, distance]
+interface: uart
+connector: pins
+uart: {baud: 256000}
+signals:
+  - {pin: TX, role: uart_rx}
+  - {pin: RX, role: uart_tx}
+  - {pin: OUT, role: digital_in}
+power: {rail: 5v, max_current_ma: 100, logic_voltage: 3.3}
+channels:
+  - {name: presence, kind: sensor, device_class: occupancy, range: [0, 1], description: "1 while a person is detected, moving or still"}
+  - {name: distance, kind: sensor, unit: cm, device_class: distance, range: [0, 600]}
+libraries: [ncmreynolds/ld2410]
+notes:
+  - Detects people who are sitting still (breathing), which a PIR sensor can't.
+  - Needs 5 V power; its signals are 3.3 V, so they connect straight to the ESP32.
+  - The original LD2410 has 1.27 mm pins; the LD2410B and LD2410C have 2.54 mm pins that fit jumper wires.

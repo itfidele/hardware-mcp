@@ -1,0 +1,29 @@
+id: esp32-devkitc
+name: ESP32 DevKitC / DevKit V1 (ESP32-WROOM-32)
+chip: esp32
+pio_env: esp32dev
+logic_voltage: 3.3
+qwiic_port: false
+i2c: {sda: 21, scl: 22}  # Arduino-ESP32 default Wire pins
+# Header GPIOs, most general-purpose first. Input-only and ADC1 pins come last.
+gpio: [13, 14, 16, 17, 18, 19, 23, 25, 26, 27, 4,
+       32, 33, 34, 35, 36, 39,
+       21, 22, 0, 1, 2, 3, 5, 12, 15]
+reserved:
+  0: BOOT button and boot-mode strapping pin
+  1: UART0 TX (USB serial)
+  2: onboard LED and strapping pin
+  3: UART0 RX (USB serial)
+  5: strapping pin
+  12: strapping pin (flash voltage); must be low at boot
+  15: strapping pin
+input_only: [34, 35, 36, 39]
+uarts_free: 2  # UART1 and UART2; UART0 is the USB console
+adc1: [32, 33, 34, 35, 36, 39]
+budget_ma: {3v3: 300, 5v: 400}
+rail_labels: {3v3: 3V3, 5v: 5V (VIN on DevKit V1 boards)}
+notes:
+  - No Qwiic port. Use a Qwiic / STEMMA QT to female-jumper cable for the first plug-in part.
+  - GPIO6-11 connect to the flash chip and are never used.
+  - On WROVER modules GPIO16 and GPIO17 belong to the PSRAM; this profile is for WROOM-32.
+  - The 5V (VIN) pin comes straight from USB. Budgets are conservative planning figures.

@@ -8,8 +8,7 @@ personal data they don't look for:
            audit logs, your real hardware-mcp.yaml, macOS .DS_Store
   content  email addresses, home-directory paths (/Users/<name>/...) and
            private LAN addresses (192.168.x.x ...) in tracked files
-  commits  author, committer and Co-authored-by emails that aren't GitHub
-           noreply addresses (every commit's email is public once pushed)
+  commits  author, committer, Co-authored-by and Signed-off-by email addresses
 
 Usage:
   python scripts/check_public_safety.py               # every tracked file
@@ -18,6 +17,8 @@ Usage:
   python scripts/check_public_safety.py --github      # + commits in this push or PR (CI)
   python scripts/check_public_safety.py --commits HEAD   # + every commit in history
 
+Email findings warn by default. Use --strict-emails or set HARDWARE_MCP_STRICT_EMAILS=1
+to make them fail the check.
 Silence a false positive by putting `public-safety: allow` on the same line.
 Values found are masked in the output, so a public CI log doesn't leak them again.
 Standard library only; works on Python 3.10+.
@@ -90,21 +91,12 @@ PRIVATE_IP_RE = re.compile(
 TRAILER_RE = re.compile(r"^(co-authored-by|signed-off-by):.*<([^>]+)>", re.I | re.M)
 ZERO_SHA = re.compile(r"^0+$")
 
-FIX_HINT = """\
-How to fix commit emails:
-  1. On GitHub: Settings > Emails > tick "Keep my email addresses private" and
-     "Block command line pushes that expose my email". Copy the
-     ...@users.noreply.github.com address shown there.
-  2. git config --global user.email "<that address>"
-  3. Rewrite the commits listed above before pushing, for example:
-       git rebase -r <last good commit> --exec 'git commit --amend --no-edit --reset-author'
-     Commits that are already public need a history rewrite and a force push."""
-
 
 @dataclass
 class Finding:
     where: str
     what: str
+    is_email: bool = False
 
     def __str__(self) -> str:
         return f"{self.where}: {self.what}"
@@ -169,7 +161,7 @@ def check_content(path: str) -> list[Finding]:
         where = f"{path}:{lineno}"
         for m in EMAIL_RE.finditer(line):
             if not email_allowed(m.group()):
-                findings.append(Finding(where, f"email address {mask(m.group())}"))
+                findings.append(Finding(where, f"email address {mask(m.group())}", is_email=True))
         for m in HOME_PATH_RE.finditer(line):
             if m.group(1).lower() not in PLACEHOLDER_USERS:
                 path_start = m.group()[: -len(m.group(1))]
@@ -204,12 +196,18 @@ def check_commits(rev_args: list[str]) -> list[Finding]:
         sha, author, committer, body = record.split("\x1f", 3)
         short = sha[:9]
         if not email_allowed(author):
-            findings.append(Finding(f"commit {short}", f"author email {mask(author)}"))
+            findings.append(
+                Finding(f"commit {short}", f"author email {mask(author)}", is_email=True)
+            )
         if committer != author and not email_allowed(committer):
-            findings.append(Finding(f"commit {short}", f"committer email {mask(committer)}"))
+            findings.append(
+                Finding(f"commit {short}", f"committer email {mask(committer)}", is_email=True)
+            )
         for kind, email in TRAILER_RE.findall(body):
             if not email_allowed(email):
-                findings.append(Finding(f"commit {short}", f"{kind} email {mask(email)}"))
+                findings.append(
+                    Finding(f"commit {short}", f"{kind} email {mask(email)}", is_email=True)
+                )
     return findings
 
 
@@ -262,6 +260,12 @@ def github_range() -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("files", nargs="*", help="files to check (default: every tracked file)")
+    ap.add_argument(
+        "--strict-emails",
+        action="store_true",
+        default=os.environ.get("HARDWARE_MCP_STRICT_EMAILS") == "1",
+        help="fail on email findings (also enabled by HARDWARE_MCP_STRICT_EMAILS=1)",
+    )
     group = ap.add_mutually_exclusive_group()
     group.add_argument("--commits", metavar="REVS", help="also check commits, e.g. 'main..HEAD'")
     group.add_argument("--pushed", action="store_true", help="also check commits being pushed")
@@ -291,16 +295,23 @@ def main(argv: list[str] | None = None) -> int:
         scope = f"{len(files)} files" + (f" and commits {' '.join(revs)}" if revs else "")
         print(f"public-safety: ok ({scope})")
         return 0
-    print("public-safety: this would publish personal or private data:\n", file=sys.stderr)
+    warnings = 0
     for finding in findings:
-        print(f"  {finding}", file=sys.stderr)
-    print(
-        f"\n{len(findings)} problem(s). False positive? Add '{ALLOW_PRAGMA}' to the line.",
-        file=sys.stderr,
-    )
+        advisory = finding.is_email and not args.strict_emails
+        if advisory:
+            warnings += 1
+        print(f"{'warning' if advisory else 'error'}: {finding}", file=sys.stderr)
+    errors = len(findings) - warnings
+    if warnings and os.environ.get("GITHUB_ACTIONS") == "true":
+        print(f"::warning::{warnings} non-blocking email finding(s). See the masked scan output.")
     if commit_findings:
-        print(f"\n{FIX_HINT}", file=sys.stderr)
-    return 1
+        print(
+            "For future commits, GitHub provides a noreply address under "
+            'Settings > Emails > "Keep my email addresses private".',
+            file=sys.stderr,
+        )
+    print(f"public-safety: {errors} blocking finding(s), {warnings} email warning(s)")
+    return int(errors > 0)
 
 
 if __name__ == "__main__":

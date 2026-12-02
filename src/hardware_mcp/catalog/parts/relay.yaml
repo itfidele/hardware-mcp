@@ -1,0 +1,14 @@
+id: relay
+name: 1-channel 5 V relay module (optocoupler)
+category: output
+measures: []
+interface: digital
+connector: pins
+signals:
+  - {pin: IN, role: digital_out}
+power: {rail: 5v, max_current_ma: 90}
+channels:
+  - {name: relay, kind: actuator, range: [0, 1], description: 1 = relay on}
+notes:
+  - Most of these modules switch on when IN is LOW. Set RELAY_ACTIVE_LOW to match (docs/03-esp32-firmware.md).
+  - Switch low-voltage loads only. Never mains without a qualified installer (SECURITY.md).

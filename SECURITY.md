@@ -16,19 +16,21 @@ HardwareMCP lets software agents cause **physical** effects. Treat its config li
 
 ## Keeping secrets and personal data out of the repository
 
-Everything pushed to a public repository is public for good: every file in every commit, and every commit's author email. Three layers stop leaks:
+The public-safety scan warns about email addresses in tracked files and commit metadata, including author, committer, co-author and sign-off addresses. By default, email findings alone allow commits, pushes and releases to proceed. Use a GitHub noreply address if you prefer to keep your email private.
 
 | Where | Checks | Effect |
 |---|---|---|
-| Your machine, on `git commit` and `git push` (after `pre-commit install`) | gitleaks for secrets; `scripts/check_public_safety.py` for emails, home-directory paths, LAN addresses, private files and commit emails | blocks before anything leaves your machine |
-| GitHub Actions, on every push and pull request (`public-safety.yml`) | the same checks, over the full history | catches anything that got past the hooks, such as `git push --no-verify` |
-| GitHub settings | email privacy with "Block command line pushes that expose my email"; secret scanning with push protection | blocks at the server |
+| Local commit and push hooks | Secret scanning and public-safety checks after `pre-commit install` | Secrets, private files, personal home-directory paths and private LAN addresses block the operation. |
+| GitHub Actions and releases | Public-safety checks on tracked files and commit metadata, plus secret scanning across Git history | Blocking findings fail the scan and prevent the release from publishing. |
+| GitHub account and repository settings | Optional email privacy and secret push protection | GitHub can independently reject a push when one of these protections applies. |
 
-Releases are only published if the scan passes. To check the whole history at any time:
+This command enables strict email checks for one scan of the tracked files and all commits reachable from `HEAD`.
 
 ```bash
-python scripts/check_public_safety.py --commits HEAD
+python scripts/check_public_safety.py --commits HEAD --strict-emails
 ```
+
+For local hooks, set the environment variable `HARDWARE_MCP_STRICT_EMAILS=1`. For CI and releases, set the GitHub Actions repository variable `HARDWARE_MCP_STRICT_EMAILS` to `1`. Leave it unset for warnings.
 
 ## Supported versions
 

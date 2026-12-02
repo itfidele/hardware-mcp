@@ -37,10 +37,12 @@ repos:
         name: personal data and private files
         entry: python scripts/check_public_safety.py
         language: python
+        verbose: true
       - id: public-safety-push
         name: personal data in commits being pushed
         entry: python scripts/check_public_safety.py --pushed
         language: python
+        verbose: true
         pass_filenames: false
         always_run: true
         stages: [pre-push]

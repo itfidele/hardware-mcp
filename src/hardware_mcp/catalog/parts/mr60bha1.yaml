@@ -1,0 +1,20 @@
+id: mr60bha1
+name: Seeed MR60BHA1 60 GHz mmWave breathing and heart-rate radar
+category: presence
+measures: [presence, heart_rate, respiration_rate]
+interface: uart
+connector: pins
+uart: {baud: 115200}
+signals:
+  - {pin: TX, role: uart_rx}
+  - {pin: RX, role: uart_tx}
+power: {rail: 5v, max_current_ma: 150, logic_voltage: 3.3}
+channels:
+  - {name: presence, kind: sensor, device_class: occupancy, range: [0, 1]}
+  - {name: heart_rate, kind: sensor, unit: bpm, range: [30, 200]}
+  - {name: respiration_rate, kind: sensor, unit: breaths/min, range: [5, 40]}
+notes:
+  - Not a medical device. Readings are estimates for automation, not health decisions.
+  - Works only on a still person facing the sensor at close range, such as someone sitting or lying down.
+  - Needs 5 V power; its UART is 3.3 V and connects straight to the ESP32.
+  - Seeed publishes an Arduino library and documents the UART protocol.

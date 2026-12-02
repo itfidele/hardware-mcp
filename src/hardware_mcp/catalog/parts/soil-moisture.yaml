@@ -1,0 +1,15 @@
+id: soil-moisture
+name: Capacitive soil moisture sensor v1.2
+category: soil
+measures: [soil_moisture]
+interface: analog
+connector: pins
+signals:
+  - {pin: AOUT, role: analog_in}
+power: {rail: 3v3, max_current_ma: 5}
+channels:
+  - {name: moisture_raw, kind: sensor, range: [0, 4095], description: Raw ADC reading; lower means wetter}
+notes:
+  - Power it from 3V3 so its output never exceeds the ESP32's 3.3 V input limit.
+  - Calibrate once - read it dry in air and in a glass of water - then map raw readings to percent.
+  - Don't submerge the electronics above the line on the board.

@@ -1,0 +1,19 @@
+id: mr60fda1
+name: Seeed MR60FDA1 60 GHz mmWave fall-detection radar
+category: presence
+measures: [presence, fall]
+interface: uart
+connector: pins
+uart: {baud: 115200}
+signals:
+  - {pin: TX, role: uart_rx}
+  - {pin: RX, role: uart_tx}
+power: {rail: 5v, max_current_ma: 150, logic_voltage: 3.3}
+channels:
+  - {name: presence, kind: sensor, device_class: occupancy, range: [0, 1]}
+  - {name: fall, kind: sensor, device_class: safety, range: [0, 1], description: 1 after a fall is detected}
+notes:
+  - Not a certified safety or medical device; don't rely on it as the only alert.
+  - Mount it high, on the ceiling or the top of a wall, following Seeed's installation guide.
+  - Needs 5 V power; its UART is 3.3 V and connects straight to the ESP32.
+  - Seeed publishes an Arduino library and documents the UART protocol.

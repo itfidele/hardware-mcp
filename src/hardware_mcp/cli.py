@@ -110,6 +110,35 @@ def _cmd_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_parts(args: argparse.Namespace) -> int:
+    from . import catalog
+
+    q = (args.query or "").lower()
+    for part in catalog.parts().values():
+        if q and q not in " ".join([part.id, part.name, part.category, *part.measures]).lower():
+            continue
+        kind = "plug-in" if part.connector == "qwiic" else "pins"
+        print(f"{part.id:<14} {kind:<8} {part.name}")
+    print(f"\nboards: {', '.join(catalog.boards())}")
+    return 0
+
+
+def _cmd_plan(args: argparse.Namespace) -> int:
+    from .catalog import CatalogError
+    from .planner import plan_project
+
+    try:
+        plan = plan_project(args.board, args.parts)
+    except CatalogError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(plan, indent=2, ensure_ascii=False))
+    else:
+        print(plan["wiring_guide"], end="")
+    return 1 if plan["errors"] else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="hardware-mcp", description=__doc__)
     p.add_argument("--version", action="version", version=f"hardware-mcp {__version__}")
@@ -136,6 +165,16 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("path", nargs="?", default="hardware-mcp.yaml")
     i.add_argument("--force", action="store_true")
     i.set_defaults(func=_cmd_init)
+
+    pa = sub.add_parser("parts", help="list the parts catalog")
+    pa.add_argument("query", nargs="?", help="filter, for example: temperature, presence, 60 GHz")
+    pa.set_defaults(func=_cmd_parts)
+
+    pl = sub.add_parser("plan", help="plan pins, power and wiring for a project")
+    pl.add_argument("--board", required=True, help="board id, for example esp32-s3-devkitc-1")
+    pl.add_argument("parts", nargs="+", help="part ids, for example sht4x ld2410")
+    pl.add_argument("--json", action="store_true", help="print the full plan as JSON")
+    pl.set_defaults(func=_cmd_plan)
 
     args = p.parse_args(argv)
     return int(args.func(args) or 0)

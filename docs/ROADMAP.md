@@ -41,17 +41,19 @@ From that file HardwareMCP plans pins, writes the wiring guide, builds the firmw
 
 ## v0.2: "Any board"
 
-- [ ] Board profiles: pins, safe pins, onboard LED type, USB type and upload settings per board. First: ESP32, ESP32-S2, ESP32-S3, ESP32-C3
+- [ ] Board profiles: pins, safe pins, onboard LED type, USB type and upload settings per board. Done: ESP32 (WROOM-32), ESP32-S3. Next: ESP32-S2, ESP32-C3
 - [ ] Upload loop: release the serial port for uploading, refresh the channel list after a reflash
 - [ ] `upload_firmware` tool, always human-approved
-- [ ] Setup guides for Claude Code and Codex
+- [x] Setup guides for Claude Code and Codex
 - [ ] ESP32 Wi-Fi transport (`socket://esp32.local:7777`)
 
 ## v0.3: "Plug and play"
 
-- [ ] Parts catalog: wiring, voltage, firmware module and expected reading range per part. First 5–10 parts, mostly Qwiic / STEMMA QT I2C sensors
-- [ ] Pin planner and power budget for a board plus parts
-- [ ] Wiring guide (tables and a diagram) generated from the plan
+- [x] Parts catalog: wiring, voltage and expected reading range per part. 19 parts, plug-in first, including 24 and 60 GHz radars (doc 08)
+- [ ] Verify each catalog part on a real board
+- [x] Pin planner and power budget for a board plus parts
+- [x] Wiring guide as step-by-step tables
+- [ ] Wiring diagram image
 - [ ] Firmware generated from the project file
 - [ ] Detection: I2C scan with chip-ID checks, 1-Wire search
 - [ ] `verify_project`: pass/fail per part, with the likely wiring fault

@@ -1,0 +1,15 @@
+id: vl53l1x
+name: ST VL53L1X time-of-flight distance sensor (up to 4 m)
+category: distance
+measures: [distance]
+interface: i2c
+connector: qwiic
+i2c:
+  addresses: [0x29]
+  address_select: Set in software at start-up; using two needs their XSHUT pins wired.
+power: {rail: 3v3, max_current_ma: 40}
+channels:
+  - {name: distance, kind: sensor, unit: mm, device_class: distance, range: [40, 4000]}
+libraries: [pololu/VL53L1X]
+notes:
+  - Measures with an invisible laser in a narrow cone; aim it at the target, not at glass.

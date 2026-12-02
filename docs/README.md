@@ -8,8 +8,9 @@ New to HardwareMCP? Start with the [beginner guide](getting-started.md) to read 
 4. [03 · ESP32 firmware](03-esp32-firmware.md): flashing, wiring, adding channels
 5. [04 · Permissions & audit](04-permissions.md): the policy language, approvals, logs
 6. [05 · Home Assistant](05-home-assistant.md): tokens, entity mapping
-7. [06 · Connect MCP clients](06-connect-clients.md): Claude Desktop, Claude Code, Inspector, HTTP
+7. [06 · Connect MCP clients](06-connect-clients.md): Claude Desktop, Claude Code, Codex, Inspector, HTTP
 8. [07 · Release & launch](07-release.md): PyPI, firmware binaries, demo and launch plan
+9. [08 · Parts catalog and project planning](08-parts-and-planning.md): sensors, radars, boards, pin planning, wiring guides
 
 Reference: [PROTOCOL.md](PROTOCOL.md) · [TESTING.md](TESTING.md) · [ROADMAP.md](ROADMAP.md)
 

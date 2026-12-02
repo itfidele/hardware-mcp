@@ -1,0 +1,17 @@
+id: ina219
+name: TI INA219 current, voltage and power monitor
+category: power
+measures: [current, voltage, power]
+interface: i2c
+connector: qwiic
+i2c:
+  addresses: [0x40, 0x41, 0x44, 0x45]
+  address_select: Close the A0 / A1 jumpers for 0x41, 0x44 or 0x45.
+power: {rail: 3v3, max_current_ma: 1}
+channels:
+  - {name: bus_voltage, kind: sensor, unit: V, device_class: voltage, range: [0, 26]}
+  - {name: current, kind: sensor, unit: mA, device_class: current, range: [-3200, 3200]}
+  - {name: power, kind: sensor, unit: mW, device_class: power, range: [0, 83200]}
+libraries: [adafruit/Adafruit INA219]
+notes:
+  - Goes in series with the load's positive supply (VIN+ from the supply, VIN- to the load). Up to 26 V DC only.

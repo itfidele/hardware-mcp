@@ -1,0 +1,17 @@
+id: xm125
+name: Acconeer XM125 60 GHz pulsed coherent radar (SparkFun Qwiic board)
+category: presence
+measures: [presence, distance]
+interface: i2c
+connector: qwiic
+i2c:
+  addresses: [0x52]
+  address_select: Fixed on the Qwiic board.
+power: {rail: 3v3, max_current_ma: 100}
+channels:
+  - {name: presence, kind: sensor, device_class: occupancy, range: [0, 1]}
+  - {name: distance, kind: sensor, unit: mm, device_class: distance, range: [0, 20000]}
+notes:
+  - 60 GHz radar on the plug-in standard. The module runs either its distance or its presence application; the firmware chooses one at start-up.
+  - SparkFun publishes an Arduino library for this board (Qwiic XM125).
+  - The current figure is a conservative planning estimate; check it on your board.

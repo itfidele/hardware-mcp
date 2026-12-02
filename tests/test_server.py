@@ -49,6 +49,10 @@ async def test_lists_tools_without_leaking_approval_param(server):
         "get_policy",
         "read_channel",
         "write_channel",
+        "list_boards",
+        "list_parts",
+        "get_part",
+        "plan_project",
     }
     assert "approval" not in json.dumps(tools["write_channel"].input_schema)
 
@@ -169,3 +173,21 @@ async def test_device_error_becomes_tool_error(server):
     async with Client(server, elicitation_callback=approve()) as c:
         r = await c.call_tool("write_channel", {"device": "mock", "channel": "fan", "value": 999})
     assert r.is_error and "0-100" in r.content[0].text
+
+
+async def test_planning_tools(server):
+    async with Client(server) as c:
+        radars = payload(await c.call_tool("list_parts", {"query": "60 GHz"}))
+        assert {p["id"] for p in radars["parts"]} == {"xm125", "mr60bha1", "mr60fda1"}
+        plug_in = payload(await c.call_tool("list_parts", {"plug_in_only": True}))
+        assert all("plug-in" in p["connector"] for p in plug_in["parts"])
+        part = payload(await c.call_tool("get_part", {"part": "bme280"}))
+        assert part["i2c"]["addresses"] == ["0x77", "0x76"]
+        plan = payload(
+            await c.call_tool(
+                "plan_project", {"board": "esp32-s3-devkitc-1", "parts": ["sht4x", "ld2410"]}
+            )
+        )
+        assert plan["errors"] == [] and "# Wiring guide" in plan["wiring_guide"]
+        r = await c.call_tool("plan_project", {"board": "esp32-s3-devkitc-1", "parts": ["nope"]})
+        assert r.is_error and "Unknown part" in r.content[0].text

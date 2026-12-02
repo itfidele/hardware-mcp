@@ -26,6 +26,8 @@ jobs:
           python-version: "3.12"
 
       - name: Personal data, private files and commit emails
+        env:
+          HARDWARE_MCP_STRICT_EMAILS: ${{ vars.HARDWARE_MCP_STRICT_EMAILS }}
         run: python scripts/check_public_safety.py --github
 
       - name: Install gitleaks

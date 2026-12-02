@@ -7,11 +7,12 @@ from mcp.server.mcpserver import Elicit, ElicitationResult, MCPServer, Resolve
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, Field
 
-from . import __version__
+from . import __version__, catalog
 from .audit import AuditLog
 from .config import Config
 from .devices import Device, DeviceError, build_devices
 from .permissions import Effect
+from .planner import plan_project as make_plan
 
 INSTRUCTIONS = """\
 HardwareMCP gives you access to real physical hardware. Actions can have real-world
@@ -20,6 +21,13 @@ effects (switching relays, unlocking doors, running motors).
 - Call get_policy to see what you are allowed to do; do not retry denied actions.
 - Some writes require a human to approve them in the client; explain why you want
   the action before calling write_channel.
+
+To help someone build a new hardware project:
+- Choose parts with list_parts and get_part. Prefer plug-in (Qwiic / STEMMA QT) parts.
+- Call plan_project for the board and parts. Never invent pin numbers or wiring:
+  use the plan, and show the user its wiring_guide before they wire anything.
+- Resolve the plan's errors with the user, and point out its warnings, especially
+  parts not yet verified on real hardware.
 """
 
 Value = bool | int | float | str
@@ -102,6 +110,57 @@ def create_server(
         dev = get_device(device)
         channels = await run(dev.describe)
         return {"device": device, "channels": [c.to_dict() for c in channels]}
+
+    # -- project planning (read-only: no hardware is touched) ----------------------
+    def catalog_call(fn: Any, *args: Any) -> Any:
+        try:
+            return fn(*args)
+        except catalog.CatalogError as exc:
+            raise ToolError(str(exc)) from exc
+
+    @server.tool(description="List the boards HardwareMCP can plan projects for.")
+    async def list_boards() -> dict[str, Any]:
+        return {"boards": [{**b.summary(), "notes": b.notes} for b in catalog.boards().values()]}
+
+    @server.tool(
+        description=(
+            "Search the parts catalog of sensors, radars, displays and outputs. `query` matches "
+            "what a part measures (temperature, presence, distance, co2...), its category or "
+            "its name (for example '60 GHz'). Set plug_in_only for Qwiic / STEMMA QT parts."
+        )
+    )
+    async def list_parts(query: str | None = None, plug_in_only: bool = False) -> dict[str, Any]:
+        q = (query or "").lower()
+        found = []
+        for p in catalog.parts().values():
+            text = " ".join([p.id, p.name, p.category, *p.measures]).lower()
+            if q and q not in text:
+                continue
+            if plug_in_only and p.connector != "qwiic":
+                continue
+            found.append(p.summary())
+        return {"parts": found, "count": len(found)}
+
+    @server.tool(
+        description="Full details of one part: connection, power, I2C address, channels, "
+        "libraries and notes."
+    )
+    async def get_part(part: str) -> dict[str, Any]:
+        p = catalog_call(catalog.get_part, part)
+        data = p.model_dump(by_alias=True, exclude_none=True)
+        if p.i2c:
+            data["i2c"]["addresses"] = [f"0x{a:02X}" for a in p.i2c.addresses]
+        return data
+
+    @server.tool(
+        description=(
+            "Plan a hardware project before anything is wired: assigns safe pins on the board, "
+            "checks I2C addresses, UART count, signal voltages and the power budget, and returns "
+            "a step-by-step wiring_guide (Markdown) to show the user. Read-only."
+        )
+    )
+    async def plan_project(board: str, parts: list[str]) -> dict[str, Any]:
+        return catalog_call(make_plan, board, parts)
 
     @server.tool(description="Show what the agent may read or write (allow / confirm / deny).")
     async def get_policy() -> dict[str, Any]:

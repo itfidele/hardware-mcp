@@ -1,0 +1,13 @@
+id: veml7700
+name: Vishay VEML7700 ambient light sensor
+category: light
+measures: [illuminance]
+interface: i2c
+connector: qwiic
+i2c:
+  addresses: [0x10]
+  address_select: Fixed.
+power: {rail: 3v3, max_current_ma: 1}
+channels:
+  - {name: illuminance, kind: sensor, unit: lx, device_class: illuminance, range: [0, 120000]}
+libraries: [adafruit/Adafruit VEML7700 Library]

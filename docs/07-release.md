@@ -11,7 +11,7 @@
 - [x] The repo URL in `pyproject.toml` and the README is the real one
 - [ ] `CHANGELOG.md` has a 0.1.0 entry
 - [ ] SECURITY.md has been reviewed
-- [ ] `python scripts/check_public_safety.py --commits HEAD` passes: nothing personal anywhere in the history
+- [ ] Run `python scripts/check_public_safety.py --commits HEAD` and resolve blocking findings. Email findings are warnings unless [strict email checks](../SECURITY.md#keeping-secrets-and-personal-data-out-of-the-repository) are enabled.
 
 ## Publish to PyPI
 

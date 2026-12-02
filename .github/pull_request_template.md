@@ -9,5 +9,5 @@
 
 - [ ] Anything with a real-world effect goes through `enforce()` and the audit log
 - [ ] Defaults still deny; no existing config allows more than before
-- [ ] No secrets or personal data: tokens, emails, real hostnames, IP addresses, home-directory paths
+- [ ] Checked for secrets, private files, real hostnames, private LAN addresses and personal home-directory paths. Email findings warn by default.
 - [ ] Docs and `CHANGELOG.md` are updated

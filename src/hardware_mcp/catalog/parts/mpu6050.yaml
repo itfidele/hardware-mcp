@@ -1,0 +1,21 @@
+id: mpu6050
+name: InvenSense MPU-6050 accelerometer and gyroscope
+category: motion
+measures: [acceleration, rotation]
+interface: i2c
+connector: qwiic
+i2c:
+  addresses: [0x68, 0x69]
+  address_select: Pull AD0 high for 0x69.
+  chip_id: {register: 0x75, value: 0x68}
+power: {rail: 3v3, max_current_ma: 4}
+channels:
+  - {name: accel_x, kind: sensor, unit: m/s², range: [-157, 157]}
+  - {name: accel_y, kind: sensor, unit: m/s², range: [-157, 157]}
+  - {name: accel_z, kind: sensor, unit: m/s², range: [-157, 157]}
+  - {name: gyro_x, kind: sensor, unit: °/s, range: [-2000, 2000]}
+  - {name: gyro_y, kind: sensor, unit: °/s, range: [-2000, 2000]}
+  - {name: gyro_z, kind: sensor, unit: °/s, range: [-2000, 2000]}
+libraries: [adafruit/Adafruit MPU6050]
+notes:
+  - Plug-in (STEMMA QT) versions exist. The common GY-521 board has none; wire VCC to 3V3, GND, SDA and SCL by hand.

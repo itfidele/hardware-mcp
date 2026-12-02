@@ -1,0 +1,14 @@
+id: rcwl0516
+name: RCWL-0516 microwave motion radar
+category: presence
+measures: [motion]
+interface: digital
+connector: pins
+signals:
+  - {pin: OUT, role: digital_in}
+power: {rail: 5v, max_current_ma: 3, logic_voltage: 3.3}
+channels:
+  - {name: motion, kind: sensor, device_class: motion, range: [0, 1], description: 1 for a few seconds after movement}
+notes:
+  - Senses through plastic enclosures and thin walls. Mount it away from fans and other moving objects.
+  - Power it from 5V (VIN accepts 4-28 V); OUT is 3.3 V.

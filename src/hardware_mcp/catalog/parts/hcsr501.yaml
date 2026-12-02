@@ -1,0 +1,14 @@
+id: hcsr501
+name: HC-SR501 PIR motion sensor
+category: presence
+measures: [motion]
+interface: digital
+connector: pins
+signals:
+  - {pin: OUT, role: digital_in}
+power: {rail: 5v, max_current_ma: 1, logic_voltage: 3.3}
+channels:
+  - {name: motion, kind: sensor, device_class: motion, range: [0, 1], description: 1 while warm-body movement is detected}
+notes:
+  - Needs about a minute after power-on to settle; readings before then are unreliable.
+  - The two potentiometers set sensitivity and how long OUT stays high.

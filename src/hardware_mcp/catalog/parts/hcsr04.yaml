@@ -1,0 +1,16 @@
+id: hcsr04
+name: HC-SR04 ultrasonic distance sensor
+category: distance
+measures: [distance]
+interface: digital
+connector: pins
+signals:
+  - {pin: TRIG, role: digital_out}
+  - {pin: ECHO, role: digital_in}
+power: {rail: 5v, max_current_ma: 15, logic_voltage: 5}
+channels:
+  - {name: distance, kind: sensor, unit: mm, device_class: distance, range: [20, 4000]}
+notes:
+  - ECHO is a 5 V signal. It must go through a divider or level shifter, or it damages the ESP32 pin.
+  - The HC-SR04P and RCWL-1601 look the same but run at 3.3 V; power those from 3V3 and skip the divider.
+  - Soft surfaces such as curtains absorb the sound and give no echo.

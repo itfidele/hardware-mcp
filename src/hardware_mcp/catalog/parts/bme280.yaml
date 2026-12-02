@@ -1,0 +1,18 @@
+id: bme280
+name: Bosch BME280 temperature, humidity and pressure sensor
+category: environment
+measures: [temperature, humidity, pressure]
+interface: i2c
+connector: qwiic
+i2c:
+  addresses: [0x77, 0x76]
+  address_select: Close the ADR jumper (or tie SDO to GND) for 0x76.
+  chip_id: {register: 0xD0, value: 0x60}
+power: {rail: 3v3, max_current_ma: 1}
+channels:
+  - {name: temperature, kind: sensor, unit: "°C", device_class: temperature, range: [-40, 85]}
+  - {name: humidity, kind: sensor, unit: "%", device_class: humidity, range: [0, 100]}
+  - {name: pressure, kind: sensor, unit: hPa, device_class: atmospheric_pressure, range: [300, 1100]}
+libraries: [adafruit/Adafruit BME280 Library]
+notes:
+  - Cheap "BME280" boards are sometimes a BMP280, which has no humidity. The chip ID tells them apart (0x60 BME280, 0x58 BMP280).

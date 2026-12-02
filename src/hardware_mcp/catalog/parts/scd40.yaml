@@ -1,0 +1,18 @@
+id: scd40
+name: Sensirion SCD40 / SCD41 CO2 sensor
+category: air
+measures: [co2, temperature, humidity]
+interface: i2c
+connector: qwiic
+i2c:
+  addresses: [0x62]
+  address_select: Fixed.
+power: {rail: 3v3, max_current_ma: 205}
+channels:
+  - {name: co2, kind: sensor, unit: ppm, device_class: carbon_dioxide, range: [0, 40000]}
+  - {name: temperature, kind: sensor, unit: "°C", device_class: temperature, range: [-10, 60]}
+  - {name: humidity, kind: sensor, unit: "%", device_class: humidity, range: [0, 100]}
+libraries: [sensirion/Sensirion I2C SCD4x]
+notes:
+  - Draws short current peaks of about 200 mA while measuring; count it in the power budget.
+  - The first reading arrives about 5 seconds after start.

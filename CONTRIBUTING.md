@@ -19,7 +19,7 @@ pip install -e ".[dev]" && pre-commit install && pytest && ruff check .
 - Anything with a real-world effect goes through `enforce()` and the audit log. No exceptions.
 - Default to `deny`. New features must never widen what an existing config allows.
 - Secrets only via `*_env` config keys or environment variables.
-- Nothing personal in the repo: commit with your GitHub noreply email, and keep tokens, real hostnames, IP addresses and home-directory paths out of code, docs and examples. `pre-commit` checks this on every commit and push, and CI checks it again.
+- Keep secrets, private files, real hostnames, private LAN addresses and personal home-directory paths out of commits. The hooks and CI warn about email addresses by default. You can use a GitHub noreply address for privacy or enable [strict email checks](SECURITY.md#keeping-secrets-and-personal-data-out-of-the-repository).
 - Firmware: actuators off at boot, and validate every write.
 - Keep the wire protocol backwards compatible. Breaking changes need a `protocol` version bump and a discussion issue.
 

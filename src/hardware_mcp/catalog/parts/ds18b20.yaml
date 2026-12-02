@@ -1,0 +1,15 @@
+id: ds18b20
+name: DS18B20 waterproof temperature probe (1-Wire)
+category: environment
+measures: [temperature]
+interface: onewire
+connector: pins
+signals:
+  - {pin: DATA, role: onewire, pull_up_ohms: 4700}
+power: {rail: 3v3, max_current_ma: 2}
+channels:
+  - {name: temperature, kind: sensor, unit: "°C", device_class: temperature, range: [-55, 125]}
+libraries: [milesburton/DallasTemperature, paulstoffregen/OneWire]
+notes:
+  - Probe wires are usually red = VCC, black = GND, yellow = DATA; check your probe's label.
+  - Several probes can share one DATA pin and one resistor.

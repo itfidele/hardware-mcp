@@ -39,8 +39,10 @@ def repo(tmp_path, monkeypatch):
     for key, value in env.items():
         monkeypatch.setenv(key, value)
     for key in (
+        "GITHUB_ACTIONS",
         "GITHUB_EVENT_NAME",
         "GITHUB_EVENT_PATH",
+        "HARDWARE_MCP_STRICT_EMAILS",
         "PRE_COMMIT_FROM_REF",
         "PRE_COMMIT_TO_REF",
     ):
@@ -83,12 +85,35 @@ def test_clean_repository_passes(repo):
     )
     code, out = check("--commits", "HEAD")
     assert code == 0, out
+    assert "warn" not in out.lower()
+
+
+@pytest.mark.parametrize(("flags", "expected_code"), [([], 0), (["--strict-emails"], 1)])
+def test_file_email_is_masked_and_only_blocks_in_strict_mode(repo, flags, expected_code):
+    commit({"notes.md": f"Contact {PERSONAL}\n"})
+    code, out = check(*flags, "notes.md")
+    assert code == expected_code, out
+    assert "notes.md:1: email address" in out
+    assert PERSONAL not in out and "j***@m***.test" in out
+    if not flags:
+        assert "warn" in out.lower()
+
+
+def test_github_email_warning_annotation_and_optional_enforcement(repo, monkeypatch):
+    commit({"notes.md": f"Contact {PERSONAL}\n"})
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    code, out = check("--github")
+    assert code == 0 and "::warning" in out and PERSONAL not in out
+    monkeypatch.setenv("HARDWARE_MCP_STRICT_EMAILS", "1")
+    code, out = check("--github")
+    assert code == 1 and "email address j***@m***.test" in out and PERSONAL not in out
 
 
 def test_flags_email_home_path_and_lan_address_without_echoing_them(repo):
     commit({"notes.md": f"mail {PERSONAL}\nrun {HOME}/x\nha at http://{LAN_IP}:8123\n"})
     code, out = check()
     assert code == 1
+    assert "warn" in out.lower()
     assert "notes.md:1: email address" in out
     assert "notes.md:2: home-directory path" in out
     assert "notes.md:3: private network address 192.168.x.x" in out
@@ -110,17 +135,23 @@ def test_private_files(repo, path):
     assert code == 1 and "private file" in out
 
 
-def test_commit_emails(repo):
+@pytest.mark.parametrize(("flags", "expected_code"), [([], 0), (["--strict-emails"], 1)])
+def test_commit_emails(repo, monkeypatch, flags, expected_code):
     commit({"a.txt": "a\n"})
     commit({"b.txt": "b\n"}, email=PERSONAL)
     commit({"c.txt": "c\n"}, message="c\n\nCo-authored-by: Bot <noreply" + AT + "anthropic.com>")
-    commit({"d.txt": "d\n"}, message=f"d\n\nCo-authored-by: Jane <{PERSONAL}>")
-    code, out = check("--commits", "HEAD")
-    assert code == 1
-    assert out.count("author email") == 1
-    assert out.lower().count("co-authored-by email") == 1
+    monkeypatch.setenv("GIT_COMMITTER_EMAIL", PERSONAL)
+    commit(
+        {"d.txt": "d\n"},
+        message=f"d\n\nCo-authored-by: Jane <{PERSONAL}>\nSigned-off-by: Jane <{PERSONAL}>",
+    )
+    code, out = check(*flags, "--commits", "HEAD")
+    assert code == expected_code, out
+    for kind in ("author", "committer", "co-authored-by", "signed-off-by"):
+        assert f"{kind} email j***@m***.test" in out.lower()
     assert PERSONAL not in out and "j***@m***.test" in out
-    assert "Keep my email addresses private" in out  # the how-to-fix hint
+    if not flags:
+        assert "warn" in out.lower()
 
 
 def test_pushed_only_checks_unpublished_commits(repo, tmp_path):
@@ -130,10 +161,12 @@ def test_pushed_only_checks_unpublished_commits(repo, tmp_path):
     git("remote", "add", "origin", str(remote))
     git("push", "-q", "origin", "main")
     commit({"b.txt": "b\n"})
-    assert check("--pushed")[0] == 0
+    code, out = check("--pushed")
+    assert code == 0 and "author email" not in out
     commit({"c.txt": "c\n"}, email=PERSONAL)
     code, out = check("--pushed")
-    assert code == 1 and out.count("author email") == 1
+    assert code == 0 and "author email j***@m***.test" in out
+    assert "warn" in out.lower()
 
 
 def test_github_push_event_checks_only_the_pushed_range(repo, tmp_path, monkeypatch):
@@ -143,10 +176,14 @@ def test_github_push_event_checks_only_the_pushed_range(repo, tmp_path, monkeypa
     event.write_text(json.dumps({"before": before, "after": after}))
     monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
     monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
-    assert check("--github")[0] == 0
+    code, out = check("--github")
+    assert code == 0 and "author email" not in out
     # A brand-new branch has no "before": all of its history is checked.
     event.write_text(json.dumps({"before": "0" * 40, "after": after}))
-    assert check("--github")[0] == 1
+    code, out = check("--github")
+    assert code == 0 and "author email j***@m***.test" in out
+    assert "warn" in out.lower()
+    assert check("--strict-emails", "--github")[0] == 1
 
 
 def test_windows_home_path(repo):
@@ -156,7 +193,7 @@ def test_windows_home_path(repo):
 
 
 def test_this_repository_is_publishable():
-    """The project's own files, committed or not yet, must stay free of personal data."""
+    """The project's tracked and new files must pass the default public-safety policy."""
     if not (ROOT / ".git").exists():
         pytest.skip("not a git checkout")
     files = subprocess.run(

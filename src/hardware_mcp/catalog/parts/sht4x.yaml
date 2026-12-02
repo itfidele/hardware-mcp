@@ -1,0 +1,16 @@
+id: sht4x
+name: Sensirion SHT40 / SHT41 / SHT45 temperature and humidity sensor
+category: environment
+measures: [temperature, humidity]
+interface: i2c
+connector: qwiic
+i2c:
+  addresses: [0x44]
+  address_select: Fixed for the common SHT4x-AD1B chip; other chip variants use 0x45 or 0x46.
+power: {rail: 3v3, max_current_ma: 1}
+channels:
+  - {name: temperature, kind: sensor, unit: "°C", device_class: temperature, range: [-40, 125]}
+  - {name: humidity, kind: sensor, unit: "%", device_class: humidity, range: [0, 100]}
+libraries: [adafruit/Adafruit SHT4x Library]
+notes:
+  - Accurate and low-cost; the default choice for room temperature and humidity.

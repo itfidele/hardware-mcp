@@ -1,0 +1,13 @@
+id: ssd1306
+name: SSD1306 128x64 OLED display
+category: display
+measures: []
+interface: i2c
+connector: qwiic
+i2c:
+  addresses: [0x3C, 0x3D]
+  address_select: Close the address jumper for 0x3D.
+power: {rail: 3v3, max_current_ma: 25}
+channels:
+  - {name: text, kind: actuator, description: Text shown on the display}
+libraries: [adafruit/Adafruit SSD1306]
