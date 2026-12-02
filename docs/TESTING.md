@@ -66,6 +66,12 @@ Then repeat the 5 demo prompts from [06-connect-clients.md](06-connect-clients.m
 - [ ] Power cycle → the relay is **off** at boot (if not, fix `RELAY_ACTIVE_LOW`: see doc 03)
 - [ ] Right after plugging in, the first `check --read` succeeds (the connect handshake waits out the reset)
 
+**Serial results**
+
+| Date | Board | Host | Result |
+|---|---|---|---|
+| 2026-12-02 | ESP32-S3 N16R8, built-in USB, `esp32-s3` env | macOS, Apple silicon | `check --read` ok (5 channels). Through the MCP server: reads ok, `led` write allowed, `relay1` write denied by policy and audited. Reconnecting doesn't restart the board. Not yet tested: relay, unplug/replug, Claude/Codex chat |
+
 **Home Assistant**
 - [ ] `check --read` lists only the allowlisted entities; `entities: []` lists none
 - [ ] A switch toggles; a lock with a `deny` rule is refused and the audit log says `denied`

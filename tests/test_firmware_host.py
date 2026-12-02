@@ -146,3 +146,22 @@ def test_relay_active_high_build(firmware_binary_active_high):
     replies, pin = run_firmware(firmware_binary_active_high, ON, OFF)
     assert pin == ["0", "1", "0"]
     assert [r["value"] for r in replies] == [1, 0]
+
+
+@pytest.fixture(scope="module")
+def firmware_binary_rgb_led():
+    return _build("fw_host_rgb", "-DLED_RGB_PIN=48")
+
+
+def test_rgb_led_board(firmware_binary_rgb_led):
+    # Boards like the ESP32-S3-DevKitC-1 have an addressable RGB LED instead of a plain one.
+    stdin = "".join(
+        json.dumps({"id": i, "op": "write", "channel": "led", "value": v}) + "\n"
+        for i, v in [(1, 1), (2, 0)]
+    )
+    r = subprocess.run(
+        [str(firmware_binary_rgb_led)], input=stdin, capture_output=True, text=True, timeout=10
+    )
+    rgb = [line for line in r.stderr.splitlines() if line.startswith("RGB 48=")]
+    assert rgb == ["RGB 48=0,0,0", "RGB 48=32,32,32", "RGB 48=0,0,0"]  # off at boot, on, off
+    assert "PIN 2=" not in r.stderr  # the plain-LED pin is left alone

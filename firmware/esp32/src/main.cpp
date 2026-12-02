@@ -18,6 +18,8 @@
 #ifndef HMCP_BAUD
 #define HMCP_BAUD 115200
 #endif
+// Onboard LED. Boards whose onboard LED is an addressable RGB LED (WS2812),
+// such as the ESP32-S3-DevKitC-1, set LED_RGB_PIN instead; LED_PIN is then unused.
 #ifndef LED_PIN
 #define LED_PIN 2
 #endif
@@ -60,6 +62,20 @@ static int relayState = 0;
 
 // Pin level that puts the relay in the given logical state (1 = energized).
 static int relayLevel(int on) { return (on != 0) != (RELAY_ACTIVE_LOW != 0) ? HIGH : LOW; }
+
+// Switch the onboard LED. An RGB LED shows dim white when on.
+static void setLed(int on) {
+#ifdef LED_RGB_PIN
+  const uint8_t level = on ? 32 : 0;
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+  rgbLedWrite(LED_RGB_PIN, level, level, level);
+#else
+  neopixelWrite(LED_RGB_PIN, level, level, level);  // Arduino-ESP32 2.x
+#endif
+#else
+  digitalWrite(LED_PIN, on ? HIGH : LOW);
+#endif
+}
 
 static const ChannelInfo* findChannel(const char* name) {
   if (!name) return nullptr;
@@ -107,7 +123,7 @@ static const char* writeChannel(const char* name, JsonVariantConst value, JsonDo
   if (on < 0) return "expected on/off (0/1)";
   if (strcmp(name, "led") == 0) {
     ledState = on;
-    digitalWrite(LED_PIN, ledState ? HIGH : LOW);
+    setLed(ledState);
   } else if (strcmp(name, "relay1") == 0) {
     relayState = on;
     digitalWrite(RELAY_PIN, relayLevel(relayState));
@@ -213,10 +229,12 @@ static void handleLine(const char* line) {
 
 void setup() {
   Serial.begin(HMCP_BAUD);
+#ifndef LED_RGB_PIN
   pinMode(LED_PIN, OUTPUT);
+#endif
   pinMode(RELAY_PIN, OUTPUT);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
-  digitalWrite(LED_PIN, LOW);
+  setLed(0);
   digitalWrite(RELAY_PIN, relayLevel(0));  // fail safe: everything off at boot
   delay(200);
   Serial.println("HardwareMCP firmware ready");  // non-JSON banner; host ignores it

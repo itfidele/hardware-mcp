@@ -17,6 +17,8 @@ All notable changes to this project are documented here. The format is based on
 - Firmware replies `line too long` to oversized requests instead of dropping them silently
 - Home Assistant `entities:` allowlist fails closed: `[]` or an empty key exposes nothing
 - Unknown devices are rejected before the approval prompt is shown
+- Firmware `LED_RGB_PIN` for boards with an RGB onboard LED; the `esp32-s3` environment uses GPIO48
+- Connecting no longer restarts ESP32 boards (RTS is released before DTR), and the serial port is locked so two programs can't talk to one board at once
 - Public-safety checks for secrets and personal data: pre-commit and pre-push hooks, and a GitHub Actions scan of the full history on every push
 - Release workflow: PyPI trusted publishing, firmware binaries and a GitHub release on `v*` tags
 - `py.typed` marker, package classifiers, issue and pull request templates, Dependabot, code of conduct

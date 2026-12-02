@@ -7,7 +7,7 @@ Reference firmware for the HardwareMCP protocol. See [docs/03-esp32-firmware.md]
 | `chip_temp` | sensor   | internal die temp, approximate |
 | `button`    | sensor   | BOOT button, active-low        |
 | `uptime`    | sensor   | seconds                        |
-| `led`       | actuator | `LED_PIN`                      |
+| `led`       | actuator | `LED_PIN`, or `LED_RGB_PIN` for an RGB LED (ESP32-S3-DevKitC-1) |
 | `relay1`    | actuator | `RELAY_PIN`, off at boot. Set `RELAY_ACTIVE_LOW` for your module |
 
 ```bash

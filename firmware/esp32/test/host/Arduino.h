@@ -23,6 +23,10 @@ inline void digitalWrite(int pin, int v) {
   std::fprintf(stderr, "PIN %d=%d\n", pin, v);
 }
 inline int digitalRead(int pin) { return g_pins[pin] ? HIGH : LOW; }
+#define ESP_ARDUINO_VERSION_MAJOR 3  // mimic a current Arduino-ESP32 core
+inline void rgbLedWrite(uint8_t pin, uint8_t r, uint8_t g, uint8_t b) {
+  std::fprintf(stderr, "RGB %d=%d,%d,%d\n", pin, r, g, b);
+}
 inline void delay(unsigned long) {}
 inline unsigned long millis() {
   using namespace std::chrono;

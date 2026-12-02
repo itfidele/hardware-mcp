@@ -46,11 +46,15 @@ class SerialDevice(Device):
         if self._port is not None and self._port.is_open:
             return self._port
         try:
-            port = serial.serial_for_url(self.url, baudrate=self.baud, timeout=0.1)
+            # exclusive: a second program (another MCP client, or an uploader such
+            # as PlatformIO) gets a clear "port busy" error instead of both
+            # talking to the board at once and mixing up each other's replies.
+            port = serial.serial_for_url(self.url, baudrate=self.baud, timeout=0.1, exclusive=True)
         except (serial.SerialException, ValueError) as exc:
             raise DeviceError(f"cannot open {self.url}: {exc}") from exc
         self._buf = b""
         try:
+            self._release_control_lines(port)
             self._wait_until_ready(port)
         except serial.SerialException as exc:
             port.close()
@@ -61,14 +65,32 @@ class SerialDevice(Device):
         self._port = port
         return port
 
+    @staticmethod
+    def _release_control_lines(port: serial.SerialBase) -> None:
+        """Turn off RTS, then DTR, without restarting the board.
+
+        ESP32 boards wire these lines to reset (EN) and boot mode (GPIO0): the
+        state "RTS on, DTR off" resets the chip, and on the ESP32-S3/C3 built-in
+        USB a reset that follows "DTR on" starts the bootloader, not the firmware.
+        The OS turns both lines on when the port opens. Going from (DTR, RTS) =
+        (1, 1) to (1, 0) to (0, 0) never passes through (0, 1), so connecting
+        leaves the firmware running and its outputs as they were.
+        """
+        try:
+            port.rts = False
+            port.dtr = False
+        except (serial.SerialException, OSError, ValueError, NotImplementedError):
+            pass  # transports without control lines, such as some socket:// servers
+
     def _wait_until_ready(self, port: serial.SerialBase) -> None:
         """Ping until the board answers.
 
-        Opening a serial port restarts most ESP32 and Arduino boards (the USB
-        chip's DTR/RTS lines drive the reset pin), and bytes sent while the board
-        boots are lost. Without this, the first request after connecting would
-        time out. Any reply to one of the pings counts, even an error from
-        firmware that doesn't implement ``ping``: it proves the board is listening.
+        Some boards still restart when the port opens (an Arduino Uno, or a
+        USB-serial chip that pulses the lines in another order), and bytes sent
+        while a board boots are lost. Without this, the first request after
+        connecting would time out. Any reply to one of the pings counts, even an
+        error from firmware that doesn't implement ``ping``: it proves the board
+        is listening.
         """
         if self.boot_timeout <= 0:
             return

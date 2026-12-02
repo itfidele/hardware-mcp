@@ -39,6 +39,27 @@ In the monitor, type `{"id":1,"op":"describe"}` and press Enter. You should get 
 
 On boards without auto-reset, hold **BOOT** while the upload starts. On ESP32-S3 with native USB, the `esp32-s3` env already sets `ARDUINO_USB_CDC_ON_BOOT=1`.
 
+### ESP32-S3 boards (built-in USB)
+
+Tested on an ESP32-S3 with 16 MB flash and 8 MB PSRAM ("N16R8"), using the `esp32-s3` environment.
+
+- The onboard LED is an RGB LED. The `esp32-s3` environment drives it on GPIO48 (`LED_RGB_PIN`). Board revision v1.1 uses GPIO38.
+- On chips with 8 MB PSRAM ("R8"), GPIO35–37 belong to the PSRAM. Don't wire parts to them.
+- Firmware that's already on a new board may not support automatic upload. Enter upload mode by hand: hold **BOOT**, press and release **RESET**, then release **BOOT**. The port name can change while the board is in upload mode.
+- Back up the firmware that's on the board before your first upload, and keep the backup outside the repository: it can contain Wi-Fi passwords.
+
+  ```bash
+  esptool --port /dev/cu.usbmodemXXXX --after no-reset read-flash 0 ALL backup.bin
+  ```
+
+- If the board stays in upload mode after an upload (a serial monitor shows `waiting for download`), press RESET without holding BOOT, or restart it without the USB reset lines:
+
+  ```bash
+  esptool --port /dev/cu.usbmodemXXXX --before no-reset --after watchdog-reset chip-id
+  ```
+
+  A BOOT button that's held down, or anything else pulling GPIO0 low, sends every reset into upload mode.
+
 ## Connect the server
 
 Find the port:
@@ -55,7 +76,9 @@ hardware-mcp check --read
 
 **Close the PlatformIO serial monitor first.** Only one program can hold the port at a time.
 
-Opening the port restarts most boards (the USB chip's DTR/RTS lines are wired to reset), so every actuator returns to off whenever the server connects. The server waits for the board to boot by pinging it for up to `boot_timeout:` seconds (default 3). If your `setup()` takes longer, for example to join Wi-Fi, raise it.
+The server connects without restarting the board: it switches the serial reset lines off in an order that never resets an ESP32, so outputs keep their state when it reconnects. If a board does restart on connect, the server waits for it by pinging for up to `boot_timeout:` seconds (default 3). If your `setup()` takes longer, for example to join Wi-Fi, raise it.
+
+The server locks the port while it's connected. **Before uploading firmware, end the Claude Code or Codex session that used the hardware tools**, or the upload fails with "port busy".
 
 ## Test without a board (desktop host build)
 

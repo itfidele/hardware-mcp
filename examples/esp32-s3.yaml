@@ -1,0 +1,17 @@
+# ESP32-S3 on its built-in USB port, running firmware/esp32 (env: esp32-s3).
+# Find the port: ls /dev/cu.usbmodem*   (Linux: /dev/ttyACM*, Windows: Device Manager -> COMx)
+audit_log: ~/.hardware-mcp/audit.jsonl
+
+devices:
+  - name: esp32-s3
+    type: serial
+    url: /dev/cu.usbmodemXXXX
+    timeout: 2
+    boot_timeout: 3
+
+policy:
+  default: deny
+  rules:
+    - { action: read,  device: esp32-s3, effect: allow }
+    - { action: write, device: esp32-s3, channel: led,    effect: allow }
+    - { action: write, device: esp32-s3, channel: relay1, effect: confirm }

@@ -29,8 +29,20 @@ Edit `claude_desktop_config.json`:
 ## Claude Code (stdio)
 
 ```bash
-claude mcp add hardware -- /abs/path/.venv/bin/hardware-mcp serve --config /abs/path/hardware-mcp.yaml
+claude mcp add --scope user hardware -- /abs/path/.venv/bin/hardware-mcp serve --config /abs/path/hardware-mcp.yaml
 ```
+
+`--scope user` makes the tools available in every project. `claude mcp list` should show `✔ Connected`.
+
+## Codex CLI (stdio)
+
+```bash
+codex mcp add hardware -- /abs/path/.venv/bin/hardware-mcp serve --config /abs/path/hardware-mcp.yaml
+```
+
+This adds the server to `~/.codex/config.toml` for every project. `codex mcp list` shows it.
+
+Only one client at a time can use a given board: the server locks the serial port while it's connected.
 
 ## Any client over HTTP
 
@@ -61,7 +73,8 @@ npx @modelcontextprotocol/inspector /abs/path/.venv/bin/hardware-mcp serve -c ex
 |---|---|---|---|---|---|
 | Claude Desktop (macOS) | | stdio | ☐ | ☐ | |
 | Claude Desktop (Windows) | | stdio | ☐ | ☐ | |
-| Claude Code | | stdio | ☐ | ☐ | |
+| Claude Code | 2.1.332 | stdio | ☐ | ☐ | Registered; the server starts (`✔ Connected`). Not yet tested from a chat |
+| Codex CLI | 0.170.0 | stdio | ☐ | ☐ | Registered with `codex mcp add`. Not yet tested from a chat |
 | MCP Inspector | | stdio | ☐ | ☐ | |
 | Cursor / VS Code | | stdio | ☐ | ☐ | |
 | Local LLM (Ollama + MCP client) | | stdio/http | ☐ | ☐ | |

@@ -10,7 +10,7 @@ The link between the host (`SerialDevice`) and a microcontroller. It's deliberat
 - The host **ignores any line that isn't a JSON object** (boot logs, debug prints). Devices should ignore non-JSON input too.
 - One request in flight at a time. The host matches replies by `id` and discards replies with other ids.
 - The host's default timeout is 2 s per request (`timeout:` in the config).
-- **Connecting.** Opening a serial port restarts most ESP32 and Arduino boards, and anything sent while they boot is lost. So after opening the port, the host sends `ping` every 0.25 s until a reply to one of those ids arrives, for up to `boot_timeout:` seconds (default 3; `0` turns it off). Any reply counts, even an error, so a device without `ping` still works, as long as it replies to every request that has an `id`.
+- **Connecting.** On ESP32 boards the serial control lines drive reset and boot mode: "RTS on, DTR off" resets the chip. The OS turns both on when a port opens, so the host turns RTS off first, then DTR, which never passes through the reset state. Boards that restart on connect anyway lose anything sent while they boot, so after opening the port, the host sends `ping` every 0.25 s until a reply to one of those ids arrives, for up to `boot_timeout:` seconds (default 3; `0` turns it off). Any reply counts, even an error, so a device without `ping` still works, as long as it replies to every request that has an `id`.
 
 ## Requests (host → device)
 

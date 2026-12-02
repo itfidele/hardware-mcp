@@ -90,3 +90,46 @@ def test_silent_board_gives_a_clear_error(booting_board):
     with pytest.raises(DeviceError, match="no reply .* of connecting"):
         dev.describe()
     assert dev._port is None  # the next call reconnects instead of reusing a dead port
+
+
+class LineRecordingPort:
+    """A fake serial port that records (DTR, RTS) changes and answers pings."""
+
+    def __init__(self):
+        self._dtr = self._rts = True  # the OS turns both lines on when a port opens
+        self.lines = [(True, True)]
+        self.is_open = True
+        self._replies = []
+
+    def _set(self, dtr, rts):
+        self._dtr, self._rts = dtr, rts
+        self.lines.append((dtr, rts))
+
+    dtr = property(lambda s: s._dtr, lambda s, v: s._set(v, s._rts))
+    rts = property(lambda s: s._rts, lambda s, v: s._set(s._dtr, v))
+
+    def write(self, data):
+        msg = protocol.decode(data)
+        self._replies.append(protocol.encode({"id": msg["id"], "ok": True, "value": "pong"}))
+
+    def flush(self):
+        pass
+
+    def readline(self):
+        return self._replies.pop(0) if self._replies else b""
+
+    def close(self):
+        self.is_open = False
+
+
+def test_connecting_never_resets_an_esp32(monkeypatch):
+    # (DTR off, RTS on) is the reset state on ESP32 boards, and on the S3/C3
+    # built-in USB the reset that follows lands in the bootloader.
+    import serial
+
+    port = LineRecordingPort()
+    monkeypatch.setattr(serial, "serial_for_url", lambda *a, **k: port)
+    dev = SerialDevice("board", url="/dev/fake", timeout=0.5)
+    assert dev.ping()
+    assert (False, True) not in port.lines
+    assert port.lines[-1] == (False, False)
