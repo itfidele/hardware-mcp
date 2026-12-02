@@ -1,138 +1,92 @@
-# HardwareMCP
+<p align="center">
+  <img src="assets/hardwaremcp-icon.png" width="104" height="104" alt="An open relay between two teal circuit traces">
+</p>
 
-[![CI](https://github.com/itfidele/hardware-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/itfidele/hardware-mcp/actions/workflows/ci.yml)
-[![Public safety](https://github.com/itfidele/hardware-mcp/actions/workflows/public-safety.yml/badge.svg)](https://github.com/itfidele/hardware-mcp/actions/workflows/public-safety.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+<h1 align="center">HardwareMCP</h1>
 
-**Give AI agents safe hands on real hardware.**
+<p align="center">
+  Give your AI assistant access to sensors and switches.<br>
+  You choose what it can read, what it can change, and when it needs to ask.
+</p>
 
-HardwareMCP is an open-source [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude, local LLMs and any other MCP client read sensors and control actuators on ESP32 boards, serial microcontrollers and Home Assistant, with a permission layer between the agent and the physical world.
+<p align="center">
+  <a href="docs/getting-started.md"><strong>Beginner guide</strong></a> &nbsp;·&nbsp;
+  <a href="#choose-your-device">Supported devices</a> &nbsp;·&nbsp;
+  <a href="docs/04-permissions.md">Permissions</a> &nbsp;·&nbsp;
+  <a href="docs/README.md">All docs</a>
+</p>
 
-```
-You:    "If the office is above 26°C, turn on the fan."
-Claude: read_channel(desk-esp32, temp)       → 27.4 °C
-        write_channel(desk-esp32, relay1, on) → ⚠ approval requested in client
-You:    [Approve]
-Claude: "Done. It was 27.4 °C, and the fan is on."
-```
+---
 
-## Why
+HardwareMCP is a local server that connects an AI app to an ESP32, another compatible serial device, or Home Assistant. It speaks the **Model Context Protocol (MCP)**, the standard your app uses to discover tools and call them. The included mock device lets you try the whole conversation on your computer.
 
-Agents can already write code and send email. Flipping a relay is different: it has physical consequences. HardwareMCP is built around one idea: **the agent never touches a pin without a policy that says it may.**
+## Try it without hardware
 
-- **Allow / confirm / deny per device and channel**, set in YAML. Unmatched actions are denied by default.
-- **Human-in-the-loop approvals** use MCP elicitation, and they fail closed: if the client can't ask the user, the action doesn't run.
-- **An audit log** records every write, and every denied or declined action, as JSON Lines.
-- **A tiny wire protocol** (one JSON object per line) works on any microcontroller that has a UART.
-- **A simulator** lets you build and test the whole stack with no board.
+You need **Python 3.10 or newer**. If you already have the project, open a terminal in the folder containing `pyproject.toml`. Otherwise, get a copy with Git.
 
-## Quickstart (5 minutes, no hardware)
-
-```bash
-git clone https://github.com/itfidele/hardware-mcp && cd hardware-mcp
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-
-hardware-mcp check -c examples/mock.yaml --read        # see the fake device
-pytest                                                  # every test should pass
+```sh
+git clone https://github.com/itfidele/hardware-mcp.git
+cd hardware-mcp
 ```
 
-To simulate an ESP32 over a socket, use two terminals:
+**macOS or Linux**
 
-```bash
-hardware-mcp sim --port 7777                            # terminal 1: fake ESP32
-hardware-mcp check -c examples/simulator.yaml --read    # terminal 2
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+hardware-mcp check -c examples/mock.yaml --read
 ```
 
-## Connect to Claude Desktop
+<details>
+<summary><strong>Windows Command Prompt</strong></summary>
 
-Add the following to `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/`, Windows: `%APPDATA%\Claude\`):
-
-```json
-{
-  "mcpServers": {
-    "hardware": {
-      "command": "/ABSOLUTE/PATH/TO/.venv/bin/hardware-mcp",
-      "args": ["serve", "--config", "/ABSOLUTE/PATH/TO/examples/mock.yaml"]
-    }
-  }
-}
+```bat
+py -3 -m venv .venv
+.venv\Scripts\activate.bat
+python -m pip install -e .
+hardware-mcp check -c examples/mock.yaml --read
 ```
 
-Restart Claude Desktop and ask: *"What hardware do you have access to? Turn the LED on."*
-More detail is in [docs/06-connect-clients.md](docs/06-connect-clients.md).
+</details>
 
-## Real hardware
+Look for **`[ok]   mock (MockDevice): 6 channels`**. You’ll see readings for `temp`, `humidity`, and `button`, followed by three outputs you can control. This check works before you connect an AI app.
 
-```bash
-cd firmware/esp32 && pio run -e esp32dev -t upload     # flash the reference firmware
-hardware-mcp check -c examples/esp32.yaml --read        # edit url: to your port first
-```
+## Your first conversation
 
-See [docs/03-esp32-firmware.md](docs/03-esp32-firmware.md).
+After the terminal check, connect Claude Desktop or another MCP client. Then try these requests in the same session using the supplied mock configuration. [Connect Claude Desktop](docs/getting-started.md#3-connect-claude-desktop) · [Other clients](docs/06-connect-clients.md) · [Mock configuration](examples/mock.yaml)
 
-## Tools exposed to the agent
+| Ask your assistant | What to look for |
+| --- | --- |
+| “What’s the temperature on the mock device?” | A simulated reading in degrees Celsius. It varies slightly each time. |
+| “Turn on the mock LED, then read it back.” | The LED reads `1`. The project’s policy allows this write directly. |
+| “Turn on relay1 on the mock device.” | A client that supports approval forms asks you first. Decline, then ask for the relay state. On a fresh session it still reads `0`. |
 
-| Tool | What it does |
-|---|---|
-| `list_devices` | Lists the configured devices |
-| `describe_device` | Lists a device's channels: sensors and actuators, units, writable or not |
-| `get_policy` | Shows what the agent may do, so it doesn't waste calls on denied actions |
-| `read_channel` | Reads a value (policy-checked) |
-| `write_channel` | Sets a value (policy-checked, may need human approval, always audited) |
+The **channel** is the named part you interact with, such as `temp` or `led`. Each read or write goes through the server’s permission rules in order. The first match decides whether to allow it, ask you, or deny it. A write that needs approval can run only after the client receives your explicit consent. With the mock configuration, you can inspect write outcomes in `examples/audit.jsonl`. [How permissions and auditing work](docs/04-permissions.md)
 
-## Permission policy
+## Choose your device
 
-```yaml
-policy:
-  default: deny                  # anything unmatched is denied
-  rules:                         # first match wins
-    - { action: read,  effect: allow }
-    - { action: write, channel: led,      effect: allow }
-    - { action: write, channel: "lock*",  effect: deny }
-    - { action: write, effect: confirm }  # everything else needs a human
-```
+| Setup | What you can try | Where to start |
+| --- | --- | --- |
+| **Mock device** | Read simulated sensors, switch an LED, or set fan speed from 0 to 100%. | [Beginner guide](docs/getting-started.md) |
+| **TCP simulator** | Exercise the same serial driver used for the board through a local socket. | [Simulator configuration](examples/simulator.yaml) |
+| **ESP32 over USB** | Read chip temperature, uptime, and the BOOT button. Switch the LED or relay with the supplied firmware. | [Board setup and firmware](docs/03-esp32-firmware.md) |
+| **Home Assistant** | Read a named sensor or control a light or switch from your selected entities. | [Home Assistant setup](docs/05-home-assistant.md) |
 
-The full language is described in [docs/04-permissions.md](docs/04-permissions.md).
+To try the TCP simulator, run `hardware-mcp sim` in one terminal. In a second terminal with the same environment active, run `hardware-mcp check -c examples/simulator.yaml --read`. Look for `sim-esp32`. Press Ctrl+C in the first terminal when you’re done.
 
-## Architecture
+**Connecting real hardware?** Start with a sensor or the onboard LED. For a relay, verify the module’s switching polarity with the load disconnected. The project tracks physical-board, live Home Assistant, and desktop-client checks separately from its automated tests. [Hardware safety](SECURITY.md) · [Test guide](docs/TESTING.md) · [Roadmap](docs/ROADMAP.md)
 
-```
- MCP client (Claude Desktop, Claude Code, local LLM)
-        │  stdio or streamable HTTP
-        ▼
- ┌────────────────────── hardware-mcp ──────────────────────┐
- │  tools ─► policy (allow/confirm/deny) ─► audit log       │
- │                 │ confirm → elicitation → human          │
- │                 ▼                                        │
- │  devices:  MockDevice │ SerialDevice │ HomeAssistantDevice│
- └──────────────────┬──────────────┬─────────────┬──────────┘
-                    │ in-memory    │ JSON lines  │ REST
-                    ▼              ▼             ▼
-                 tests        ESP32 / sim    Home Assistant
-```
+## Tool reference
 
-Details are in [docs/00-architecture.md](docs/00-architecture.md).
+| Tool | What your assistant can do |
+| --- | --- |
+| `list_devices` | Find devices named in your configuration. |
+| `describe_device` | List a device’s channels, units, and which channels accept writes. |
+| `get_policy` | Inspect the active permission rules. |
+| `read_channel` | Read a sensor or check an output’s current value. |
+| `write_channel` | Change an output, subject to your policy. |
 
-## Developer guides (work through them in order)
+Building a device that speaks the protocol? Start with the [wire format](docs/PROTOCOL.md). To work on the server, see the [architecture](docs/00-architecture.md) and [contributor guide](CONTRIBUTING.md).
 
-| # | Guide | Status |
-|---|---|---|
-| 0 | [Architecture](docs/00-architecture.md) | ✅ |
-| 1 | [Dev environment setup](docs/01-dev-setup.md) | ✅ |
-| 2 | [MCP server core](docs/02-mcp-server.md) | ✅ v0.1 done, extensions listed |
-| 3 | [ESP32 firmware](docs/03-esp32-firmware.md) | ✅ compiled, needs a test on a real board |
-| 4 | [Permissions & audit](docs/04-permissions.md) | ✅ |
-| 5 | [Home Assistant](docs/05-home-assistant.md) | ✅ needs a test against a live HA |
-| 6 | [Connect MCP clients](docs/06-connect-clients.md) | ⏳ manual testing |
-| 7 | [Release & launch](docs/07-release.md) | ⏳ |
-| – | [Wire protocol](docs/PROTOCOL.md) · [Testing](docs/TESTING.md) · [Roadmap](docs/ROADMAP.md) | |
-
-## Safety
-
-HardwareMCP controls physical devices, so read [SECURITY.md](SECURITY.md). Never put mains-voltage loads on a relay without proper isolation, and never expose door locks, heaters or anything else that could hurt someone as `allow`.
-
-## License
-
-MIT © 2026 Nexttek Solutions LLC. Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+[MIT license](LICENSE) © 2026 Nexttek Solutions LLC · [Code of conduct](CODE_OF_CONDUCT.md) · [CI](https://github.com/itfidele/hardware-mcp/actions/workflows/ci.yml) · [Public safety checks](https://github.com/itfidele/hardware-mcp/actions/workflows/public-safety.yml)

@@ -1,6 +1,6 @@
 # HardwareMCP developer docs
 
-Work through these in order. Each guide has **Tasks** (checkboxes you can turn into GitHub issues) and a **Done when** section.
+New to HardwareMCP? Start with the [beginner guide](getting-started.md) to read a simulated sensor and try an approval request. The engineering guides below cover individual components and their development tasks.
 
 1. [00 · Architecture](00-architecture.md): how the pieces fit together, and why
 2. [01 · Dev setup](01-dev-setup.md): clone, install, green tests, simulator
