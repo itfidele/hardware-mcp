@@ -1,0 +1,17 @@
+# Real ESP32 over USB running firmware/esp32.
+# Find the port:  macOS `ls /dev/cu.*`   Linux `ls /dev/ttyUSB* /dev/ttyACM*`   Windows: Device Manager -> COMx
+audit_log: ~/.hardware-mcp/audit.jsonl
+
+devices:
+  - name: desk-esp32
+    type: serial
+    url: /dev/ttyUSB0
+    baud: 115200
+    timeout: 2
+
+policy:
+  default: deny
+  rules:
+    - { action: read,  device: desk-esp32, effect: allow }
+    - { action: write, device: desk-esp32, channel: led,    effect: allow }
+    - { action: write, device: desk-esp32, channel: relay1, effect: confirm }

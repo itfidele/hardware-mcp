@@ -1,0 +1,16 @@
+# HardwareMCP ESP32 firmware
+
+Reference firmware for the HardwareMCP protocol. See [docs/03-esp32-firmware.md](../../docs/03-esp32-firmware.md).
+
+| Channel     | Kind     | Notes                          |
+|-------------|----------|--------------------------------|
+| `chip_temp` | sensor   | internal die temp, approximate |
+| `button`    | sensor   | BOOT button, active-low        |
+| `uptime`    | sensor   | seconds                        |
+| `led`       | actuator | `LED_PIN`                      |
+| `relay1`    | actuator | `RELAY_PIN`, off at boot       |
+
+```bash
+pio run -e esp32dev -t upload      # or -e esp32-s3
+pio device monitor                  # type: {"id":1,"op":"describe"}
+```

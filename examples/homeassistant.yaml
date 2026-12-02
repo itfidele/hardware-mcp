@@ -1,0 +1,23 @@
+# Home Assistant. Create a long-lived token: HA -> your profile -> Security -> Long-lived access tokens
+#   export HA_TOKEN=eyJ...
+audit_log: ~/.hardware-mcp/audit.jsonl
+
+devices:
+  - name: home
+    type: homeassistant
+    url: http://homeassistant.local:8123
+    token_env: HA_TOKEN
+    # Strongly recommended: only expose the entities the agent needs.
+    entities:
+      - sensor.office_temperature
+      - switch.desk_fan
+      - light.office
+      - lock.front_door
+
+policy:
+  default: deny
+  rules:
+    - { action: read,  device: home, effect: allow }
+    - { action: write, device: home, channel: "lock.*", effect: deny }
+    - { action: write, device: home, channel: "light.*", effect: allow }
+    - { action: write, device: home, effect: confirm }

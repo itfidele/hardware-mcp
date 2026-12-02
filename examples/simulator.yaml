@@ -1,0 +1,15 @@
+# Simulated ESP32 over TCP. In another terminal run:  hardware-mcp sim --port 7777
+audit_log: ./audit.jsonl
+
+devices:
+  - name: sim-esp32
+    type: serial
+    url: socket://127.0.0.1:7777
+    timeout: 2
+
+policy:
+  default: deny
+  rules:
+    - { action: read,  effect: allow }
+    - { action: write, channel: led,  effect: allow }
+    - { action: write, effect: confirm }

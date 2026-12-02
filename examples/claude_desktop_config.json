@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hardware": {
+      "command": "hardware-mcp",
+      "args": ["serve", "--config", "/ABSOLUTE/PATH/TO/hardware-mcp.yaml"],
+      "env": {
+        "HA_TOKEN": "only-needed-for-home-assistant"
+      }
+    }
+  }
+}

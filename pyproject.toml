@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hardware-mcp"
+version = "0.1.0"
+description = "Let AI agents safely read and control real hardware (ESP32, serial devices, Home Assistant) over the Model Context Protocol."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Nexttek Intelligence LLC" }]
+keywords = ["mcp", "model-context-protocol", "esp32", "iot", "home-assistant", "ai-agents", "hardware"]
+dependencies = [
+  "mcp>=2.0,<3",
+  "pyserial>=3.5",
+  "pyyaml>=6.0",
+  "httpx>=0.27",
+  "anyio>=4.0",
+  "pydantic>=2.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.5"]
+
+[project.scripts]
+hardware-mcp = "hardware_mcp.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/nexttek/hardware-mcp"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hardware_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]

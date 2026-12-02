@@ -1,0 +1,13 @@
+# Zero-hardware config: an in-memory fake device. Start here.
+audit_log: ./audit.jsonl
+
+devices:
+  - name: mock
+    type: mock
+
+policy:
+  default: deny
+  rules:
+    - { action: read,  effect: allow }
+    - { action: write, channel: led,  effect: allow }
+    - { action: write, effect: confirm }
